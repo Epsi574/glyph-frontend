@@ -1,0 +1,187 @@
+/* =============================================================
+   WordCard — carte-mot avec les 3 tiers
+   ============================================================= */
+
+.word-card {
+  position: relative;
+  background: var(--color-surface);
+  border: 0.5px solid var(--color-ink-line);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 2px rgba(18, 53, 78, 0.03);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.word-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(18, 53, 78, 0.06);
+}
+
+/* ── Tailles ── */
+
+.word-card.card-sm { min-height: 160px; }
+.word-card.card-md { min-height: 200px; }
+.word-card.card-lg { min-height: 260px; }
+
+.card-sm .word-card-text { font-size: 22px; }
+.card-md .word-card-text { font-size: 32px; }
+.card-lg .word-card-text { font-size: 42px; }
+
+.card-sm .word-card-content { padding: 16px 14px; }
+.card-md .word-card-content { padding: 22px 20px; }
+.card-lg .word-card-content { padding: 30px 28px; }
+
+/* ── Trait horizontal en haut ── */
+
+.word-card-bar {
+  height: 3px;
+  width: calc(100% - 48px);
+  margin: 0 auto;
+  border-radius: 0 0 2px 2px;
+}
+
+.word-card-bar.tier-1 {
+  background: var(--color-matcha);
+}
+
+.word-card-bar.tier-2 {
+  background: var(--color-seal);
+}
+
+.word-card-bar.tier-3 {
+  width: 100%;
+  height: 6px;
+  margin: 0;
+  border-radius: 0;
+  background: linear-gradient(
+    90deg,
+    var(--color-seal) 0%,
+    var(--color-amber) 50%,
+    var(--color-plum) 100%
+  );
+}
+
+/* ── Variantes de tier ── */
+
+.word-card.tier-3 {
+  background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-elevated) 100%);
+  border-color: rgba(243, 116, 32, 0.35);
+}
+
+.word-card.tier-3 .word-card-text {
+  font-weight: 500;
+}
+
+/* ── Sceau 印 (tier 3 uniquement) ── */
+
+.word-card-seal {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-seal);
+  color: var(--color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+
+/* ── Contenu ── */
+
+.word-card-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Pilule de tier ── */
+
+.word-card-pill {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-family: var(--font-sans);
+}
+
+.word-card-pill.tier-1 {
+  background: rgba(175, 212, 114, 0.2);
+  color: #5A7A2B;
+  border: 0.5px solid rgba(175, 212, 114, 0.4);
+}
+
+.word-card-pill.tier-2 {
+  background: rgba(243, 116, 32, 0.12);
+  color: #B65215;
+  border: 0.5px solid rgba(243, 116, 32, 0.3);
+}
+
+.word-card-pill.tier-3 {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border: none;
+}
+
+/* ── Catégorie (nom, verbe...) ── */
+
+.word-card-category {
+  font-size: 10px;
+  color: var(--color-ink-soft);
+  margin: 14px 0 0;
+  font-style: italic;
+  font-family: var(--font-serif);
+  letter-spacing: 0.3px;
+}
+
+/* ── Le mot lui-même ── */
+
+.word-card-text {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--color-ink);
+  margin: 6px 0 0;
+  line-height: 1.05;
+  letter-spacing: -0.5px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+/* ── Métadonnées en bas ── */
+
+.word-card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--color-ink-soft);
+  padding-top: 12px;
+  border-top: 0.5px solid var(--color-ink-line-subtle);
+  font-family: var(--font-sans);
+  margin-top: auto;
+}
+
+.word-card-meta strong {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+/* ── Zone extra (boutons vente, prix...) ── */
+
+.word-card-extra {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--color-ink-line-subtle);
+}

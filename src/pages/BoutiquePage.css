@@ -1,0 +1,179 @@
+/* =============================================================
+   BoutiquePage
+   ============================================================= */
+
+.boutique-page {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.boutique-error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  margin-bottom: 1.5rem;
+}
+
+.boutique-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+/* ── Carte de pack ── */
+
+.boutique-card {
+  padding: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.boutique-card-premium {
+  border-color: rgba(243, 116, 32, 0.35);
+}
+
+.boutique-card-premium-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, var(--color-seal), var(--color-amber), var(--color-plum));
+}
+
+.boutique-card-header {
+  padding-right: 20px;
+}
+
+.boutique-card-name {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+
+/* ── Chances ── */
+
+.boutique-card-rates {
+  flex: 1;
+}
+
+.boutique-slot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.boutique-slot-name {
+  font-size: 12px;
+  color: var(--color-ink-soft);
+  min-width: 60px;
+}
+
+.boutique-slot-bars {
+  flex: 1;
+  height: 6px;
+  background: rgba(18, 53, 78, 0.06);
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
+}
+
+.boutique-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.boutique-bar-t2 {
+  background: rgba(243, 116, 32, 0.25);
+}
+
+.boutique-bar-t3 {
+  background: var(--color-seal);
+}
+
+.boutique-slot-pct {
+  font-size: 11px;
+  color: var(--color-ink-soft);
+  min-width: 65px;
+  text-align: right;
+}
+
+/* ── Footer ── */
+
+.boutique-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1.25rem;
+  border-top: var(--border-thin);
+}
+
+.boutique-card-price {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.boutique-price-value {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.boutique-price-label {
+  font-size: 12px;
+  color: var(--color-ink-soft);
+}
+
+.boutique-buy-btn {
+  padding: 10px 20px;
+}
+
+/* ── Résultat après achat ── */
+
+.boutique-result {
+  text-align: center;
+}
+
+.boutique-result-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 2rem;
+}
+
+.boutique-result-card-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.boutique-slot-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
+
+@media (max-width: 600px) {
+  .boutique-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .boutique-result-cards {
+    grid-template-columns: 1fr;
+    max-width: 300px;
+    margin: 0 auto 2rem;
+  }
+}

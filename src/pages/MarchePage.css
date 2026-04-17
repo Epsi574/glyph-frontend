@@ -1,0 +1,196 @@
+/* =============================================================
+   MarchePage
+   ============================================================= */
+
+.marche-page {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* ── Onglets ── */
+
+.marche-tabs {
+  display: flex;
+  gap: 2px;
+  background: rgba(18, 53, 78, 0.04);
+  border-radius: var(--radius-md);
+  padding: 2px;
+  margin: 1.5rem 0 2rem;
+  width: fit-content;
+}
+
+.marche-tab {
+  padding: 8px 18px;
+  border: none;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+
+.marche-tab:hover {
+  color: var(--color-ink);
+}
+
+.marche-tab.active {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgba(18, 53, 78, 0.06);
+}
+
+/* ── Filtres ── */
+
+.marche-filters {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.marche-select {
+  max-width: 180px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+/* ── Grille de ventes ── */
+
+.marche-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 2rem;
+}
+
+/* ── Footer des cartes en vente ── */
+
+.marche-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.marche-card-price {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex: 1;
+}
+
+.marche-price-value {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.marche-price-label {
+  font-size: 11px;
+  color: var(--color-ink-soft);
+}
+
+.marche-card-seller {
+  font-size: 11px;
+  color: var(--color-ink-softer);
+  width: 100%;
+  margin-top: -4px;
+}
+
+.marche-buy-btn {
+  padding: 6px 14px;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* ── Messages ── */
+
+.marche-message {
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  margin-bottom: 1.5rem;
+}
+
+.marche-message-error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.marche-message-success {
+  background: var(--color-matcha-soft);
+  color: var(--color-matcha-text);
+}
+
+/* ── État vide ── */
+
+.marche-empty {
+  text-align: center;
+  padding: 3rem 2rem;
+}
+
+/* ── Pagination ── */
+
+.marche-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 1.5rem 0;
+}
+
+.marche-page-info {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+/* ── Formulaire de vente ── */
+
+.vendre-form {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+}
+
+.vendre-form-inner {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.vendre-preview {
+  width: 200px;
+  flex-shrink: 0;
+}
+
+.vendre-controls {
+  flex: 1;
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 600px) {
+  .marche-filters {
+    flex-direction: column;
+  }
+
+  .marche-select {
+    max-width: 100%;
+  }
+
+  .marche-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vendre-form-inner {
+    flex-direction: column;
+  }
+
+  .vendre-preview {
+    width: 100%;
+  }
+}

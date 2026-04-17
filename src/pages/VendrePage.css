@@ -1,0 +1,29 @@
+.vendre-page { max-width: 1000px; margin: 0 auto; }
+
+.vendre-message {
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+}
+.vendre-message-error { background: var(--color-danger-soft); color: var(--color-danger); }
+.vendre-message-success { background: var(--color-matcha-soft); color: var(--color-matcha-text); }
+
+.vendre-form { margin-bottom: 2rem; padding: 1.5rem; }
+.vendre-form-inner { display: flex; gap: 24px; align-items: flex-start; }
+.vendre-preview { width: 200px; flex-shrink: 0; }
+.vendre-controls { flex: 1; }
+
+.vendre-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .vendre-form-inner { flex-direction: column; }
+  .vendre-preview { width: 100%; }
+  .vendre-grid { grid-template-columns: 1fr; }
+}

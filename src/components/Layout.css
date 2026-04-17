@@ -1,0 +1,138 @@
+/* =============================================================
+   Layout — Navbar
+   ============================================================= */
+
+.navbar {
+  border-bottom: var(--border-thin);
+  background: var(--color-paper);
+  padding: 0;
+}
+
+.navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  height: 56px;
+}
+
+.navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.navbar-logo-link {
+  border-bottom: none;
+  display: flex;
+}
+
+.navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 56px;
+}
+
+.navbar-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  border-bottom: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  transition: all 0.15s;
+}
+
+.navbar-link:hover {
+  color: var(--color-ink);
+  background: rgba(18, 53, 78, 0.04);
+}
+
+.navbar-link.active {
+  color: var(--color-ink);
+  background: rgba(18, 53, 78, 0.08);
+}
+
+/* ── Groupe Marché + bouton vendre ── */
+
+.navbar-marche-group {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.navbar-sell-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--color-seal);
+  color: var(--color-surface);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  border-bottom: none;
+  margin-left: 4px;
+  transition: all 0.15s;
+}
+
+.navbar-sell-btn:hover {
+  background: #DC6515;
+  transform: scale(1.05);
+}
+
+/* ── Partie droite ── */
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.navbar-pseudo {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.navbar-logout-btn {
+  padding: 5px 12px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  color: var(--color-ink-soft);
+  background: transparent;
+  border: 0.5px solid rgba(18, 53, 78, 0.2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.navbar-logout-btn:hover {
+  background: rgba(18, 53, 78, 0.04);
+  border-color: rgba(18, 53, 78, 0.35);
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 800px) {
+  .navbar-inner {
+    flex-direction: column;
+    height: auto;
+    padding: 12px 0;
+    gap: 10px;
+  }
+
+  .navbar-links {
+    height: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .navbar-right {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

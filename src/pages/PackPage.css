@@ -1,0 +1,264 @@
+/* =============================================================
+   PackPage — animations et mise en page
+   ============================================================= */
+
+.pack-page {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.pack-header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+/* ── Bouton d'ouverture ── */
+
+.pack-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.pack-open-btn {
+  font-size: 16px;
+  padding: 16px 40px;
+}
+
+.pack-error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+
+.pack-wait {
+  text-align: center;
+  padding: 2rem;
+}
+
+/* ── Grille des 3 cartes ── */
+
+.pack-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  perspective: 1200px;
+  margin-bottom: 2rem;
+}
+
+/* ── Wrapper individuel de carte ── */
+
+.pack-card-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pack-card-slot-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+  font-family: var(--font-sans);
+}
+
+/* ── Flip container ── */
+
+.pack-card-flip {
+  width: 100%;
+  min-height: 280px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+  cursor: default;
+}
+
+.pack-card-flip.is-next {
+  cursor: pointer;
+}
+
+.pack-card-flip.is-next:hover {
+  transform: scale(1.02);
+}
+
+.pack-card-flip.flipped {
+  transform: rotateY(180deg);
+}
+
+/* Suspense : la carte tremble légèrement avant de se retourner */
+.pack-card-flip.suspense {
+  animation: suspense-shake 0.15s ease-in-out infinite alternate;
+}
+
+@keyframes suspense-shake {
+  0%   { transform: rotateY(-2deg) rotateZ(-0.3deg); }
+  100% { transform: rotateY(2deg) rotateZ(0.3deg); }
+}
+
+/* ── Faces de la carte ── */
+
+.pack-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+/* Face avant (le mot) → inversée car elle apparaît après le flip */
+.pack-card-front {
+  transform: rotateY(180deg);
+}
+
+.pack-card-front .word-card {
+  height: 100%;
+  min-height: 280px;
+}
+
+/* Face arrière (dos de la carte) */
+.pack-card-back {
+  background: var(--color-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pack-card-back-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.pack-card-back-pattern {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(245, 239, 224, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pack-card-back-logo {
+  font-family: var(--font-serif);
+  font-size: 36px;
+  font-weight: 400;
+  color: rgba(245, 239, 224, 0.6);
+  letter-spacing: -1px;
+}
+
+.pack-card-back-hint {
+  font-size: 12px;
+  color: rgba(245, 239, 224, 0.5);
+  margin: 0;
+  font-family: var(--font-sans);
+  letter-spacing: 0.5px;
+  animation: hint-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes hint-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* ── Dots de suspense ── */
+
+.pack-card-suspense-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.suspense-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-seal);
+  animation: dot-bounce 0.6s ease-in-out infinite;
+}
+
+.suspense-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.suspense-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot-bounce {
+  0%, 100% { transform: translateY(0); opacity: 0.4; }
+  50% { transform: translateY(-6px); opacity: 1; }
+}
+
+/* ── La carte "is-next" a un léger contour lumineux ── */
+
+.pack-card-flip.is-next .pack-card-back {
+  box-shadow: 0 0 0 1.5px rgba(243, 116, 32, 0.4);
+}
+
+/* ── Résumé final ── */
+
+.pack-summary {
+  margin-top: 1rem;
+}
+
+.pack-summary-content {
+  text-align: center;
+}
+
+.pack-summary-stats {
+  display: flex;
+  justify-content: center;
+  gap: 2.5rem;
+  flex-wrap: wrap;
+}
+
+.pack-summary-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pack-summary-label {
+  font-size: 10px;
+  color: var(--color-ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-family: var(--font-sans);
+}
+
+.pack-summary-value {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.pack-summary-green {
+  color: var(--color-matcha-text);
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 700px) {
+  .pack-cards-grid {
+    grid-template-columns: 1fr;
+    max-width: 320px;
+    margin: 0 auto 2rem;
+  }
+
+  .pack-card-flip {
+    min-height: 240px;
+  }
+
+  .pack-card-front .word-card {
+    min-height: 240px;
+  }
+}

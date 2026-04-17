@@ -1,0 +1,370 @@
+/* =============================================================
+   GLYPH — Système de design
+   Nippon cosy : papier washi, encre de Prusse, sceau orange
+   ============================================================= */
+
+:root {
+  /* ── Couleurs ── */
+  --color-paper: #F5EFE0;          /* Fond papier washi */
+  --color-surface: #FBF7EC;        /* Surfaces (cartes, inputs) */
+  --color-surface-elevated: #F8EFD8; /* Cartes prisé (gradient) */
+
+  --color-ink: #12354E;            /* Texte principal (encre de Prusse) */
+  --color-ink-soft: rgba(18, 53, 78, 0.55);
+  --color-ink-softer: rgba(18, 53, 78, 0.4);
+  --color-ink-line: rgba(18, 53, 78, 0.12);
+  --color-ink-line-subtle: rgba(18, 53, 78, 0.08);
+
+  --color-seal: #F37420;           /* Sceau orange */
+  --color-seal-soft: rgba(243, 116, 32, 0.12);
+  --color-seal-text: #B65215;
+  --color-seal-border: rgba(243, 116, 32, 0.3);
+
+  --color-matcha: #AFD472;         /* Jade matcha */
+  --color-matcha-soft: rgba(175, 212, 114, 0.15);
+  --color-matcha-text: #5A7A2B;
+  --color-matcha-border: rgba(175, 212, 114, 0.4);
+
+  --color-plum: #8C4C62;           /* Pourpre Veronia (tier prisé) */
+  --color-amber: #E8A244;          /* Ambre (dégradé tier prisé) */
+
+  --color-danger: #B62418;
+  --color-danger-soft: rgba(182, 36, 24, 0.1);
+
+  /* ── Typographie ── */
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Instrument Sans", -apple-system, system-ui, sans-serif;
+
+  /* ── Espacements & rayons ── */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-pill: 100px;
+
+  /* ── Bordures ── */
+  --border-thin: 0.5px solid var(--color-ink-line);
+  --border-thin-subtle: 0.5px solid var(--color-ink-line-subtle);
+}
+
+/* =============================================================
+   RESET & BASE
+   ============================================================= */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  position: relative;
+}
+
+/* Grain de papier sur toute la page */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(172, 120, 60, 0.04) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(172, 120, 60, 0.04) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(120, 90, 70, 0.03) 0%, transparent 60%);
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+/* =============================================================
+   TYPOGRAPHIE
+   ============================================================= */
+
+h1, h2, h3, h4 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  color: var(--color-ink);
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+
+h1 { font-size: 32px; }
+h2 { font-size: 24px; }
+h3 { font-size: 18px; }
+
+p { margin: 0; }
+
+a {
+  color: var(--color-ink);
+  text-decoration: none;
+  border-bottom: 0.5px solid var(--color-ink-softer);
+  transition: border-color 0.15s;
+}
+a:hover {
+  border-bottom-color: var(--color-seal);
+}
+
+/* =============================================================
+   LAYOUT
+   ============================================================= */
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+
+.container-narrow {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.section-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  margin: 0 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.section-label::after {
+  content: "";
+  flex: 1;
+  height: 0.5px;
+  background: var(--color-ink-line);
+}
+
+.zen-divider {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 2.5rem 0;
+}
+.zen-divider-line {
+  flex: 1;
+  height: 0.5px;
+  background: linear-gradient(90deg, transparent, var(--color-ink-line), transparent);
+}
+.zen-divider-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-seal);
+}
+
+/* =============================================================
+   BOUTONS
+   ============================================================= */
+
+.btn {
+  padding: 11px 22px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  letter-spacing: 0.2px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--color-seal);
+  color: var(--color-surface);
+}
+.btn-primary:hover:not(:disabled) {
+  background: #DC6515;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--color-ink);
+  border: 0.5px solid rgba(18, 53, 78, 0.25);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: rgba(18, 53, 78, 0.04);
+  border-color: rgba(18, 53, 78, 0.4);
+}
+
+.btn-ghost {
+  background: var(--color-matcha-soft);
+  color: var(--color-matcha-text);
+  border: 0.5px solid var(--color-matcha-border);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(175, 212, 114, 0.25);
+}
+
+.btn-large {
+  padding: 14px 28px;
+  font-size: 14px;
+}
+
+.btn-full {
+  width: 100%;
+}
+
+/* =============================================================
+   INPUTS
+   ============================================================= */
+
+.input {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 0.5px solid rgba(18, 53, 78, 0.2);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-family: var(--font-sans);
+  box-sizing: border-box;
+  transition: all 0.15s;
+}
+.input::placeholder {
+  color: var(--color-ink-softer);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-seal);
+  box-shadow: 0 0 0 2px rgba(243, 116, 32, 0.12);
+}
+
+.label {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+}
+
+.form-group {
+  margin: 0 0 1.25rem;
+}
+
+.form-error {
+  color: var(--color-danger);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.form-hint {
+  color: var(--color-ink-softer);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+/* =============================================================
+   CARTES
+   ============================================================= */
+
+.card {
+  background: var(--color-surface);
+  border: var(--border-thin);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+}
+
+/* =============================================================
+   BADGES
+   ============================================================= */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  border: 0.5px solid;
+}
+.badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.badge-matcha {
+  background: var(--color-matcha-soft);
+  color: var(--color-matcha-text);
+  border-color: var(--color-matcha-border);
+}
+.badge-matcha::before {
+  background: var(--color-matcha);
+}
+
+.badge-seal {
+  background: var(--color-seal-soft);
+  color: var(--color-seal-text);
+  border-color: var(--color-seal-border);
+}
+.badge-seal::before {
+  background: var(--color-seal);
+}
+
+/* =============================================================
+   UTILITAIRES
+   ============================================================= */
+
+.flex { display: flex; }
+.flex-col { display: flex; flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-sm { gap: 8px; }
+.gap-md { gap: 12px; }
+.gap-lg { gap: 16px; }
+
+.text-center { text-align: center; }
+.text-serif { font-family: var(--font-serif); }
+.text-soft { color: var(--color-ink-soft); }
+
+.mt-1 { margin-top: 1rem; }
+.mt-2 { margin-top: 2rem; }
+.mb-1 { margin-bottom: 1rem; }
+.mb-2 { margin-bottom: 2rem; }
+
+/* =============================================================
+   ANIMATIONS
+   ============================================================= */
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
