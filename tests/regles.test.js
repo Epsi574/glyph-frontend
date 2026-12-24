@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { classer, cote, lireDictionnaire } from "../regles/rarete.js";
 import { PACKS, composerPack, statutPack, tirerNiveau } from "../regles/packs.js";
 import { composerDuel, gagnantDuel, motsDeDuel } from "../regles/duel.js";
+import { composerDefi, numeroDefi, texteDefi } from "../regles/defi.js";
 import { lirePrix, verifierAchat } from "../regles/marche.js";
 import { construire, lireBlocage } from "../dictionnaire/construire.mjs";
 
@@ -121,4 +122,27 @@ test("le marché refuse les prix absurdes, l'achat à crédit et l'achat à soi-
   assert.throws(() => verifierAchat({ prix: 10, vendeurId: "a", acheteurId: "a", monnaie: 99 }), /ton propre mot/);
   assert.throws(() => verifierAchat({ prix: 10, vendeurId: "a", acheteurId: "b", monnaie: 9 }), /manque/);
   verifierAchat({ prix: 10, vendeurId: "a", acheteurId: "b", monnaie: 10 });
+});
+
+test("le défi du jour est le même pour tout le monde et change chaque jour", () => {
+  const noms = (jour) => composerDefi(mots, jour).map((paire) => paire.map((m) => m.mot).join(" ou "));
+  assert.deepEqual(noms("2026-12-25"), noms("2026-12-25"));
+  assert.notDeepEqual(noms("2026-12-25"), noms("2026-12-26"));
+
+  const debut = Date.parse("2026-12-24");
+  for (let i = 0; i < 400; i++) {
+    const duels = composerDefi(mots, new Date(debut + i * 24 * 3600 * 1000).toISOString().slice(0, 10));
+    assert.equal(new Set(duels.flat().map((m) => m.id)).size, 10, "cinq duels, dix mots différents");
+    const ecarts = duels.map(([a, b]) => Math.max(a.frequence / b.frequence, b.frequence / a.frequence));
+    assert.ok(ecarts.every((e, n) => n === 0 || e <= ecarts[n - 1]), "du plus facile au plus serré");
+  }
+});
+
+test("le résultat du défi se partage sans dévoiler les mots", () => {
+  assert.equal(numeroDefi("2026-12-24"), 1);
+  assert.equal(numeroDefi("2027-03-29"), 96, "le changement d'heure ne décale rien");
+  assert.equal(
+    texteDefi("2026-12-25", [true, true, false, true, true], "https://exemple.fr/defi"),
+    "Glyph, défi n° 2 : 4/5\n🟩🟩⬜🟩🟩\nhttps://exemple.fr/defi"
+  );
 });

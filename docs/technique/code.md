@@ -4,10 +4,11 @@ Quel fichier fait quoi, les commandes et les pièges. Rien ici sur le jeu lui-m�
 
 ## Les dossiers
 
-- `regles/` : `rarete.js` (cote, niveaux, lecture du dictionnaire), `packs.js`, `marche.js`, `duel.js`, `erreur.js` (une erreur à montrer au joueur, avec son code HTTP). Sans dépendance, lu par le navigateur et par Node.
+- `regles/` : `rarete.js` (cote, niveaux, lecture du dictionnaire), `packs.js`, `marche.js`, `duel.js`, `defi.js` (le défi du jour), `erreur.js` (une erreur à montrer au joueur, avec son code HTTP). Sans dépendance, lu par le navigateur et par Node.
 - `src/` : le site.
   - `src/main.jsx` choisit le mode, `src/App.jsx` les adresses des pages, `src/pages/` un fichier par écran.
   - `src/lib/mode.js` : démo ou en ligne. `src/lib/api.js` : envoie chaque demande vers la démo ou vers `src/lib/serveur.js`.
+  - `src/lib/defi.js` et `src/pages/DefiPage.jsx` : le défi du jour, sans adresse `/api`, hors de la connexion, identique en démo et en ligne.
   - `src/contexts/` : le joueur connecté, une version pour la démo et une pour le serveur.
   - `src/components/` : cadre du site, carte, lettrine, cartes à retourner, filtres.
   - `src/demo/` : la démo.

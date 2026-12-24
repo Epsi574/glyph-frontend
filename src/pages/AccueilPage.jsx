@@ -30,7 +30,7 @@ export function AccueilPage() {
           <p>Chaque mot n'existe qu'en un seul exemplaire. Plus il est courant dans les livres, plus il vaut cher.</p>
           <div className="rangee" style={{ marginTop: 10 }}>
             {pack?.disponible === false
-              ? <Link to="/duel" className="bouton">Jouer les duels du jour</Link>
+              ? <Link to="/duel" className="bouton">Gagner des pièces en duel</Link>
               : <Link to="/pack" className="bouton">Ouvrir le pack du jour</Link>}
             <Link to="/marche" className="bouton bouton-clair">Voir le marché</Link>
           </div>
@@ -39,6 +39,11 @@ export function AccueilPage() {
         <div className="eventail">
           {collection && montrees.map((mot) => <WordCard key={mot.id} mot={mot} />)}
         </div>
+      </section>
+
+      <section className="defi-bandeau">
+        <div><h2>Le défi du jour</h2><p>Cinq duels, les mêmes pour tout le monde. Compare ton résultat avec tes amis.</p></div>
+        <Link to="/defi" className="bouton">Jouer le défi</Link>
       </section>
 
       {collection?.stats.totalInventaire > 0 && (

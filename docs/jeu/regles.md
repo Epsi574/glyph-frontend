@@ -37,6 +37,12 @@
 - On ne prend que des mots assez connus, avec un écart de fréquence ni évident ni invisible.
 - La réponse ne part jamais vers le navigateur avant que le joueur ait choisi.
 
+## Le défi du jour
+
+- Cinq duels par jour, les mêmes pour tout le monde, à l'adresse `/defi`. Réglages dans `regles/defi.js`.
+- Il se calcule dans le navigateur à partir de la date. Les réponses y sont donc cachées mais trouvables : pour cette raison, il ne rapporte pas de pièces.
+- Changer le dictionnaire ou les réglages des duels change le défi du jour en cours. Le faire plutôt juste après minuit.
+
 ## Les pièces
 
 - Un joueur commence avec 150 pièces. Un jour complet en rapporte 50 : 10 avec le pack, 40 avec les duels. Il faut donc deux jours pour un pack standard, sans vendre.

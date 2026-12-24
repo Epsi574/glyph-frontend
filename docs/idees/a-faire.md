@@ -7,7 +7,6 @@ Ne pas surinterpréter une idée : poser les questions à Pierre avant de coder.
 ## Grandes envies (premières réflexions, printemps 2026)
 
 - **Des collections de mots.** Le jeu n'a que des noms communs. L'idée était d'ajouter des verbes, des adjectifs et des adverbes par vagues, les « drops ». Un début existait dans l'ancien serveur (`scripts/drop-collection.mjs`, commit 27992b0). Il a été retiré à la reprise de décembre, il se retrouve dans l'historique Git.
-- Un défi du mot du jour.
 - Construire des phrases avec ses mots.
 - Des duels de définitions.
 - Un bingo de lettres.
@@ -20,6 +19,7 @@ Ne pas surinterpréter une idée : poser les questions à Pierre avant de coder.
 - Les couleurs des niveaux : vert, orange, bleu nuit. Avant : turquoise, violet, dégradé orange vers prune.
 - Le sceau 印 des cartes prisées n'est plus là, remplacé par la lettrine en mosaïque.
 - Les duels, ajoutés pour gagner des pièces et apprendre la règle : 5 par jour, 8 pièces chacun.
+- Le défi du jour ne rapporte pas de pièces, va du duel le plus facile au plus serré, et s'ajoute aux duels qui en rapportent.
 - Le pack de bienvenue, avec un mot prisé garanti.
 - Le site s'ouvre sur la démo, avec un lien « Jouer en ligne ».
 

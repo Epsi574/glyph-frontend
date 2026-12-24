@@ -129,6 +129,21 @@ button.carte:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(1
 .points .gagne { background: #7fa045; }
 .points .joue { background: var(--encre); }
 
+/* Défi du jour */
+.entete-duel { align-self: center; align-items: center; text-align: center; }
+.barre-defi { justify-content: space-between; }
+.barre-defi a { display: flex; align-items: center; min-height: 44px; }
+.defi-bandeau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; padding: 24px 28px; border-radius: 16px; background: var(--encre); color: var(--papier); }
+.defi-bandeau div { display: flex; flex-direction: column; gap: 8px; }
+.defi-bandeau .bouton { background: var(--sceau); color: #10293b; }
+.defi-bandeau .bouton:hover { background: #ff8a3b; }
+.defi-partage { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.defi-partage pre { margin: 0; max-width: 100%; padding: 20px 24px; border: 1.5px solid var(--encre); border-radius: 16px; background: var(--surface); font: inherit; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.defi-corrige { align-self: center; width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+.defi-corrige ol { margin: 0; padding: 0; list-style: none; }
+.defi-corrige li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--trait); }
+.defi-juste { font-weight: 600; color: var(--matcha-fonce); }
+
 /* Listes, filtres, tableaux */
 .filtres { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .filtres .champ[type="search"] { flex: 1 1 220px; min-width: 0; }

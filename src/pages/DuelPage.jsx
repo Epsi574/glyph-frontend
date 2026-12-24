@@ -2,10 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
-import { Lettrine } from "../components/Lettrine";
-import { largeur } from "../components/WordCard";
-
-const parMillion = (f) => `${f.toLocaleString("fr-FR", { maximumFractionDigits: f < 10 ? 1 : 0 })} fois par million de mots`;
+import { DuelCartes } from "../components/DuelCartes";
 
 export function DuelPage() {
   const { refreshJoueur } = useAuth();
@@ -37,7 +34,7 @@ export function DuelPage() {
 
   return (
     <main className="page fondu">
-      <div className="entete" style={{ alignSelf: "center", textAlign: "center", alignItems: "center" }}>
+      <div className="entete entete-duel">
         <h1>{mots ? "Lequel est le plus courant ?" : "C'est fini pour aujourd'hui"}</h1>
         <p>{mots
           ? `Choisis le mot qui revient le plus souvent dans les livres. Une bonne réponse rapporte ${duel.gain} pièces.`
@@ -51,18 +48,7 @@ export function DuelPage() {
       {erreur && <p className="message message-erreur">{erreur}</p>}
 
       {mots && (
-        <div className="duel">
-          {mots.map((m) => (
-            <button key={m.id} type="button" disabled={!!reponse} onClick={() => choisir(m.id)}
-              className={`duel-carte${reponse ? (m.id === reponse.gagnant ? " duel-gagnant" : " duel-perdant") : ""}`}>
-              <span className="carte-tete"><Lettrine mot={m.mot} /></span>
-              <span className="carte-corps">
-                <span className="carte-mot" style={{ "--largeur": largeur(m.mot) }}>{m.mot}</span>
-                {reponse && <span className="doux fondu" style={{ fontSize: 14 }}>{parMillion(m.frequence)}</span>}
-              </span>
-            </button>
-          ))}
-        </div>
+        <DuelCartes mots={mots} gagnant={reponse?.gagnant} choisir={choisir} />
       )}
 
       {reponse && (
@@ -71,7 +57,7 @@ export function DuelPage() {
           <button className="bouton" onClick={charger} autoFocus>{joues < duel.parJour ? "Duel suivant" : "Terminer"}</button>
         </div>
       )}
-      {!mots && <div className="rangee centre"><Link to="/marche" className="bouton">Aller au marché</Link></div>}
+      {!mots && <div className="rangee centre"><Link to="/defi" className="bouton">Jouer le défi du jour</Link><Link to="/marche" className="bouton bouton-clair">Aller au marché</Link></div>}
     </main>
   );
 }
