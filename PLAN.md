@@ -15,8 +15,8 @@ Glyph a été repris presque entièrement le 24 décembre 2026. La nouvelle vers
 | 5. Base et comptes sur Neon, serveur sur Vercel | Faite |
 | 6. README et images | Faite |
 | 7. Mise en ligne sur le site public | Faite le 24 décembre |
-| 8. Défi du jour, sans compte, avec un résultat à partager | Fusionné le 24 décembre |
-| 9. Classement entre amis, sur le défi du jour | Fusionné le 24 décembre |
+| 8. Défi du jour, sans compte, avec un résultat à partager | En ligne depuis le 24 décembre |
+| 9. Classement entre amis, sur le défi du jour | En ligne depuis le 24 décembre |
 | 10. Collections à compléter | Codées, attendent l'essai et l'accord de Pierre |
 
 ## En cours
