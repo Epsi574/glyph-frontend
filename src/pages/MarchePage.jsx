@@ -26,6 +26,7 @@ export function MarchePage() {
           <button role="tab" aria-selected={onglet === "offres"} onClick={() => { setOnglet("offres"); offres.recharger(); }}>Offres{recues ? ` (${recues})` : ""}</button>
         </div>
         <Link to="/vendre" className="bouton">Vendre un mot</Link>
+        <Link to="/lots">Vendre un lot au jeu</Link>
       </div>
       {onglet === "annonces" && <Annonces />}
       {onglet === "miennes" && <MesAnnonces />}

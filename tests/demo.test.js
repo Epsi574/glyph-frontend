@@ -121,3 +121,36 @@ test("les joueurs simulés font des offres, et mettre le mot en vente les efface
   await requete("POST", "/api/marche/vendre", { motId: vendre.mot.id, prix: 999999 });
   await assert.rejects(() => requete("POST", `/api/offres/${vendre.id}/accepter`), { statut: 404 });
 });
+
+test("vendre un lot au jeu libère les mots, et une mission ne paie qu'une fois", async () => {
+  const { etat, ouvrir, requete } = partie();
+  await requete("GET", "/api/moi");
+  await requete("POST", "/api/pack/ouvrir");
+  const partieLue = JSON.parse(etat.sauvegarde);
+  const cinq = mots.filter((m) => m.mot.endsWith("ette") && !partieLue.possessions[m.id] && !partieLue.ventes.some((v) => v.motId === m.id)).slice(0, 5);
+  for (const m of cinq) partieLue.possessions[m.id] = ["moi", etat.heure];
+  etat.sauvegarde = JSON.stringify(partieLue);
+  const suite = ouvrir();
+  const motIds = cinq.map((m) => m.id);
+  const { lots } = await suite("GET", "/api/lots");
+  assert.ok(lots.some((l) => l.genre === "rime" && l.cle === "tte" && l.mots.length >= 5));
+  const { prix, monnaie } = await suite("POST", "/api/lots", { motIds });
+  assert.equal(monnaie, 160 + prix);
+  await assert.rejects(() => suite("POST", "/api/lots", { motIds }), { statut: 403 });
+  assert.equal((await suite("GET", `/api/mots/recherche?q=${encodeURIComponent(cinq[0].mot)}`)).exact.statut, "libre");
+
+  for (let i = 0; i < 5; i++) await suite("POST", "/api/duel", { motId: (await suite("GET", "/api/duel")).mots[0].id });
+  const { mots: miens } = await suite("GET", "/api/inventaire");
+  let payees = 0;
+  for (let jour = 0; jour < 20; jour++) {
+    const { missions } = await suite("GET", "/api/missions");
+    for (const m of missions.filter((x) => x.etat === "prete")) {
+      await suite("POST", `/api/missions/${m.id}`);
+      await assert.rejects(() => suite("POST", `/api/missions/${m.id}`), { statut: 409 });
+      payees++;
+    }
+    await suite("POST", "/api/demo/lendemain");
+    await suite("POST", "/api/pack/ouvrir");
+  }
+  assert.ok(miens.length === 3 && payees > 0);
+});

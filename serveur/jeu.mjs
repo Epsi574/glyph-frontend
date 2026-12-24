@@ -8,6 +8,8 @@ import { Prisma } from "./genere/index.js";
 import { ErreurJeu } from "../regles/erreur.js";
 import { composerPack, jourDe, packOffert, PACKS, statutPack, vitrineBoutique } from "../regles/packs.js";
 import { lirePrix, verifierAchat, verifierOffre } from "../regles/marche.js";
+import { evaluerLot, lireLot, preparerLots } from "../regles/lots.js";
+import { etatMissions, verifierMission } from "../regles/missions.js";
 import { composerDuel, DUELS_PAR_JOUR, GAIN_DUEL, gagnantDuel, motsDeDuel } from "../regles/duel.js";
 
 const entier = (valeur, defaut, max = Infinity) => Math.min(max, Math.max(1, parseInt(valeur) || defaut));
@@ -262,6 +264,67 @@ export function creerJeu(prisma) {
     return { succes: true };
   }
 
+  // ---------------------------------------------------------------- lots vendus au jeu
+
+  const motsDe = async (joueurId) =>
+    (await prisma.inventaire.findMany({ where: { joueurId }, include: { mot: true } })).map((p) => p.mot);
+
+  const lots = async (joueur) => ({ lots: preparerLots(await motsDe(joueur.id)) });
+
+  async function vendreLot(joueur, corps) {
+    const ids = lireLot(corps?.motIds);
+    return prisma.$transaction(async (tx) => {
+      const { count } = await tx.inventaire.deleteMany({ where: { joueurId: joueur.id, motId: { in: ids } } });
+      if (count !== ids.length) throw new ErreurJeu("Un de ces mots n'est plus à toi", 403);
+      const { genre, prix } = evaluerLot(await tx.mot.findMany({ where: { id: { in: ids } } }));
+      const { monnaie } = await tx.joueur.update({ where: { id: joueur.id }, data: { monnaie: { increment: prix } } });
+      return { succes: true, genre, prix, monnaie };
+    });
+  }
+
+  // ---------------------------------------------------------------- missions du jour
+
+  async function faitsDuJour(joueur, jour) {
+    const [mots, vente, vendu] = await Promise.all([
+      motsDe(joueur.id),
+      prisma.vente.findFirst({ where: { vendeurId: joueur.id }, orderBy: { date: "desc" } }),
+      prisma.transaction.findFirst({ where: { vendeurId: joueur.id }, orderBy: { date: "desc" } }),
+    ]);
+    const duels = joueur.duelJour === jour;
+    const aujourdhui = (date) => !!date && jourDe(date) === jour;
+    return {
+      mots: mots.map((m) => m.mot),
+      duelJoues: duels ? joueur.duelJoues : 0, duelGagnes: duels ? joueur.duelGagnes : 0,
+      packOuvert: aujourdhui(joueur.dernierPack),
+      misEnVente: aujourdhui(vente?.date) || aujourdhui(vendu?.date),
+    };
+  }
+
+  async function missions(joueur) {
+    const jour = jourDe(new Date());
+    const [faits, touchees] = await Promise.all([
+      faitsDuJour(joueur, jour),
+      prisma.mission.findMany({ where: { joueurId: joueur.id, jour } }),
+    ]);
+    return { missions: etatMissions(jour, faits, touchees.map((t) => t.mission)) };
+  }
+
+  async function toucherMission(joueur, id) {
+    const jour = jourDe(new Date());
+    const { gain } = verifierMission(jour, await faitsDuJour(joueur, jour), id);
+    try {
+      return await prisma.$transaction(async (tx) => {
+        // La clé de la table n'accepte cette ligne qu'une fois : un double clic ne paie pas deux fois.
+        await tx.mission.create({ data: { joueurId: joueur.id, jour, mission: id } });
+        const { monnaie } = await tx.joueur.update({ where: { id: joueur.id }, data: { monnaie: { increment: gain } } });
+        return { succes: true, gain, monnaie };
+      });
+    } catch (e) {
+      if (e.code === "P2002") throw new ErreurJeu("Tu as déjà touché ces pièces", 409);
+      throw e;
+    }
+  }
+
   // ---------------------------------------------------------------- duels
 
   async function etatDuel(joueurId) {
@@ -350,7 +413,8 @@ export function creerJeu(prisma) {
 
   return {
     ouvrirPack, inventaire, marche, mesVentes, vendre, acheter, annuler,
-    offres, proposer, accepterOffre, effacerOffre, etatDuel, repondreDuel, rechercher, profil,
+    offres, proposer, accepterOffre, effacerOffre,
+    lots, vendreLot, missions, toucherMission, etatDuel, repondreDuel, rechercher, profil,
     statutPack: (joueur) => ({ ...statutPack(joueur.dernierPack), monnaie: joueur.monnaie }),
     boutique: (joueur) => ({ packs: vitrineBoutique(), monnaie: joueur.monnaie }),
   };

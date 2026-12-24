@@ -12,7 +12,7 @@ export function numeroDefi(jour) {
 }
 
 // Un hasard qui donne toujours la même suite pour la même graine.
-function hasardDe(graine) {
+export function hasardDe(graine) {
   let tour = 0;
   return () => empreinte(`${graine}/${tour++}`) / 2 ** 32;
 }

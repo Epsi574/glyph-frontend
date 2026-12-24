@@ -14,7 +14,8 @@ Ne pas surinterpréter une idée : poser les questions à Pierre avant de coder.
 
 ## Monnaie (24 décembre 2026)
 
-- **Gagner des pièces autrement.** Pierre veut une monnaie pour acheter des mots aux autres, et ne sait pas encore comment on en gagne. Pistes proposées par Claude : revendre un mot au jeu à la moitié de sa cote (conseillé), des missions du jour, une rente sur les mots gardés. Sa réponse est attendue, ne rien coder avant.
+- **Vendre ses mots au jeu en faisant une phrase.** Pas encore fait : le jeu n'a que des noms communs. Piste de Claude : des phrases à trous à remplir avec ses mots, ou attendre les verbes et les adjectifs.
+- **Une rente sur les mots gardés.** Pierre trouve l'idée originale mais ne voit pas où elle mènerait. Rien à coder pour l'instant.
 
 ## Choix faits par Claude, à valider par Pierre (24 décembre 2026)
 
@@ -25,6 +26,8 @@ Ne pas surinterpréter une idée : poser les questions à Pierre avant de coder.
 - Le défi du jour ne rapporte pas de pièces, va du duel le plus facile au plus serré, et s'ajoute aux duels qui en rapportent.
 - Le classement entre amis : une semaine du lundi au dimanche, un point par bonne réponse au défi, sans compte et sans pièces à gagner.
 - Les offres entre joueurs : les pièces ne partent qu'à l'acceptation, dix offres en attente au plus.
+- Les missions du jour : trois par jour, 10 pièces chacune.
+- Les lots vendus au jeu : cinq mots, payés 75 % de la cote pour une même lettre, 100 % pour une même fin.
 - Le pack de bienvenue, avec un mot prisé garanti.
 - Le site s'ouvre sur la démo, avec un lien « Jouer en ligne ».
 

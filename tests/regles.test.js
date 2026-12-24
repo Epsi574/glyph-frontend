@@ -8,6 +8,8 @@ import { composerDuel, gagnantDuel, motsDeDuel } from "../regles/duel.js";
 import { composerDefi, numeroDefi, texteDefi } from "../regles/defi.js";
 import { classerAmis, compterJustes, lireNom, semaineDe } from "../regles/groupes.js";
 import { lirePrix, verifierAchat } from "../regles/marche.js";
+import { TAILLE_LOT, evaluerLot, lireLot, preparerLots } from "../regles/lots.js";
+import { etatMissions, missionsDuJour, verifierMission } from "../regles/missions.js";
 import { construire, lireBlocage } from "../dictionnaire/construire.mjs";
 
 const lire = (chemin) => fs.readFileSync(new URL(chemin, import.meta.url), "utf8");
@@ -173,4 +175,32 @@ test("un prénom est nettoyé, un résultat doit être complet", () => {
   for (const mauvais of ["", " a ", "x".repeat(21), null, 12]) assert.throws(() => lireNom(mauvais, "Ton prénom"));
   assert.equal(compterJustes([true, false, true, true, false]), 3);
   for (const mauvais of [null, [true], [1, 1, 1, 1, 1], Array(6).fill(true)]) assert.throws(() => compterJustes(mauvais));
+});
+
+test("le jeu n'achète que cinq mots qui vont ensemble, jamais au-dessus de leur cote", () => {
+  const lot = (...noms) => noms.map(trouver);
+  const rime = lot("maison", "raison", "saison", "prison", "poison");
+  const somme = rime.reduce((s, m) => s + m.cote, 0);
+  assert.deepEqual(evaluerLot(rime), { genre: "rime", prix: somme });
+  const lettre = lot("étoile", "enfant", "école", "eau", "escalier"); // é et e, c'est pareil
+  assert.deepEqual(evaluerLot(lettre), { genre: "lettre", prix: Math.floor(0.75 * lettre.reduce((s, m) => s + m.cote, 0)) });
+  assert.throws(() => evaluerLot(lot("maison", "raison", "saison", "prison", "eau")), /ni la même/);
+  assert.throws(() => lireLot([1, 2, 3, 4, 4]), /5 mots différents/);
+  assert.throws(() => lireLot("12345"), /5 mots différents/);
+  const [premier] = preparerLots([...rime, ...lettre.slice(0, 3)]);
+  assert.deepEqual([premier.genre, premier.cle, premier.mots.length], ["rime", "son", TAILLE_LOT]);
+});
+
+test("trois missions par jour, les mêmes pour tous, et différentes d'un jour à l'autre", () => {
+  const ids = (jour) => missionsDuJour(jour).map((m) => m.id).join();
+  assert.equal(ids("2026-12-25"), ids("2026-12-25"));
+  const jours = Array.from({ length: 28 }, (_, i) => ids(`2027-02-${String(i + 1).padStart(2, "0")}`));
+  assert.ok(new Set(jours).size > 15);
+  const rien = { mots: [], duelJoues: 0, duelGagnes: 0, packOuvert: false, misEnVente: false };
+  const tout = { mots: mots.map((m) => m.mot), duelJoues: 5, duelGagnes: 5, packOuvert: true, misEnVente: true };
+  assert.deepEqual(etatMissions("2026-12-25", rien).map((m) => m.etat), Array(3).fill("en-cours"));
+  assert.deepEqual(etatMissions("2026-12-25", tout).map((m) => m.etat), Array(3).fill("prete"));
+  const [{ id }] = missionsDuJour("2026-12-25");
+  assert.throws(() => verifierMission("2026-12-25", rien, id), { statut: 403 });
+  assert.throws(() => verifierMission("2026-12-25", tout, "inconnue"), { statut: 404 });
 });

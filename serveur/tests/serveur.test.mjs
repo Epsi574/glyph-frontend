@@ -288,3 +288,34 @@ test("pas plus de dix offres en attente, et dix clics n'en font qu'une", options
   assert.equal((await offrir(10)).statut, 429);
   assert.equal((await offrir(0)).statut, 200, "changer un prix reste possible");
 });
+
+test("vendre un lot au jeu : dix clics, un seul paiement, et les mots redeviennent libres", options, async () => {
+  const mots = await prisma.mot.findMany({ where: { mot: { endsWith: "ette" } }, take: 6 });
+  await prisma.inventaire.createMany({ data: mots.map((m, i) => ({ motId: m.id, joueurId: i < 5 ? ids.ana : ids.bob })) });
+  const motIds = mots.slice(0, 5).map((m) => m.id);
+  const { lots } = await appeler("ana", "GET", "/api/lots");
+  assert.equal(lots[0].mots.length, 5);
+  const vendre = (liste) => appeler("ana", "POST", "/api/lots", { motIds: liste });
+  assert.equal((await vendre([...motIds.slice(0, 4), mots[5].id])).statut, 403, "pas avec le mot d'un autre");
+  assert.equal(await prisma.inventaire.count({ where: { joueurId: ids.ana } }), 5, "un refus ne prend rien");
+  assert.equal((await vendre(motIds.slice(0, 4))).statut, 400);
+  const reponses = await enMemeTemps(10, () => vendre(motIds));
+  assert.deepEqual(reponses.map((r) => r.statut).sort(), [200, ...Array(9).fill(403)]);
+  assert.equal(await monnaie("ana"), 150 + mots.slice(0, 5).reduce((s, m) => s + m.cote, 0));
+  assert.equal(await prisma.inventaire.count({ where: { motId: { in: motIds } } }), 0);
+});
+
+test("les missions du jour : à finir d'abord, et payées une seule fois", options, async () => {
+  const lire = async () => (await appeler("ana", "GET", "/api/missions")).missions;
+  const debut = await lire();
+  assert.deepEqual(debut.map((m) => m.etat), Array(3).fill("en-cours"));
+  assert.equal((await appeler("ana", "POST", `/api/missions/${debut[0].id}`)).statut, 403);
+  await prisma.joueur.update({ where: { id: ids.ana }, data: { duelJour: jourDe(Date.now()), duelJoues: 5, duelGagnes: 5 } });
+  assert.equal((await lire())[0].etat, "prete");
+  const reponses = await enMemeTemps(10, () => appeler("ana", "POST", `/api/missions/${debut[0].id}`));
+  assert.deepEqual(reponses.map((r) => r.statut).sort(), [200, ...Array(9).fill(409)]);
+  assert.equal(await monnaie("ana"), 160);
+  assert.equal((await lire())[0].etat, "touchee");
+  await prisma.joueur.update({ where: { id: ids.ana }, data: { duelJour: "2020-01-01" } });
+  assert.equal((await appeler("ana", "POST", `/api/missions/${debut[0].id}`)).statut, 403, "les duels d'hier ne comptent pas");
+});

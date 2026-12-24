@@ -36,6 +36,7 @@ export function VendrePage() {
       <div className="entete">
         <h1>Vendre un mot</h1>
         <p>Choisis un mot et ton prix. Il quitte ta collection tant que l'annonce est en ligne.</p>
+        <p><Link to="/lots">Vendre un lot de cinq mots au jeu</Link></p>
       </div>
       {message && (
         <p role="status" className={`message${message.erreur ? " message-erreur" : ""}`}>

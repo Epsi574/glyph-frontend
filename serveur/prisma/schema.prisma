@@ -59,6 +59,7 @@ model Joueur {
   sessions   Session[]
   acces      Acces[]
   offres     Offre[]
+  missions   Mission[]
 
   @@map("joueurs")
 }
@@ -121,6 +122,18 @@ model Transaction {
   vendeur  Joueur @relation("Vendeur", fields: [vendeurId], references: [id], onDelete: Cascade)
 
   @@map("transactions")
+}
+
+// Une mission du jour dont le joueur a touché les pièces.
+model Mission {
+  joueurId String
+  jour     String // « 2026-12-24 », heure de Paris
+  mission  String
+
+  joueur Joueur @relation(fields: [joueurId], references: [id], onDelete: Cascade)
+
+  @@id([joueurId, jour, mission])
+  @@map("missions")
 }
 
 // ── Comptes, gérés par Better Auth. Ses noms de champs restent en anglais. ──
