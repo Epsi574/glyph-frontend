@@ -15,10 +15,11 @@ Méthode mise au point par Pierre et Claude sur un autre projet en décembre 202
 - `docs/` : un fichier par sujet, ouvert seulement quand on en a besoin.
 - `.claude/rules/` : une phrase ou deux par sujet, lues seulement quand on touche aux fichiers concernés. Elles disent quelle note ouvrir.
 - `.claude/settings.json` : le résumé automatique arrive vers 200 000 tokens, et les connecteurs inutiles ici sont coupés, pour ce dépôt seulement.
+  **Piège : dans un projet Claude Code (coordinateur et fils), ce fichier n'est pas appliqué**, ni ses variables ni ses refus. Le seuil du résumé se règle alors dans l'environnement cloud, avec la variable `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. `CLAUDE.md` et les règles, eux, sont bien lus. Source : https://code.claude.com/docs/en/claude-projects
 - `tests/notes.test.js` : `npm test` refuse un tiret cadratin, un lien mort, un fichier cité qui n'existe pas, une note absente du sommaire, un `CLAUDE.md` trop long ou une adresse de base de données.
 - `npm run test:serveur` : évite à chaque session de retrouver comment installer une base et Prisma. Il affiche moins de 1 000 caractères, contre 33 000 sans filtre. Une commande bavarde se filtre dans un script, pas à la main.
 
 ## Côté Pierre
 
-- Une session par sujet, avec deux ou trois demandes.
+- Une session par sujet, avec deux ou trois demandes. Dans un projet Claude Code, un fil par sujet, demandé dans la conversation du projet.
 - Commencer par le sujet, par exemple « on s'occupe des duels ». Claude lit `PLAN.md`, puis la bonne note.

@@ -4,7 +4,7 @@ Mis à jour le 24 décembre 2026. À actualiser à chaque étape finie. Ce fichi
 
 ## Aujourd'hui
 
-Glyph a été repris presque entièrement le 24 décembre 2026. **Tout est sur la branche `refonte`, pas encore sur `main`.** Le site public montre encore la version du 18 avril. Tant que la fusion n'est pas faite, une nouvelle session démarre sur `refonte`.
+Glyph a été repris presque entièrement le 24 décembre 2026. La nouvelle version remplace celle du 18 avril à la fusion sur `main`.
 
 | Étape | État |
 |---|---|
@@ -30,7 +30,7 @@ Rien dans le code. La suite dépend de l'essai de Pierre.
 
 1. Fusionner `refonte` dans `main`, avec l'accord de Pierre.
 2. Vérifier l'inscription sur l'adresse publique. Si elle est refusée avec une erreur 403, voir « Les adresses du site » dans `docs/technique/en-ligne-et-comptes.md`.
-3. Retirer d'ici la consigne de démarrer sur `refonte`.
+3. Retirer le dépôt `glyph-backend` du projet Claude Code : une session y lirait l'ancien serveur.
 
 ## Ensuite, au choix de Pierre
 
