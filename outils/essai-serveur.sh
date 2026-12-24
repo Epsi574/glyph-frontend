@@ -27,4 +27,14 @@ trap 'lancer "$outils/pg_ctl" -D "$base/d" -m immediate stop >/dev/null 2>&1 || 
 
 lancer "$outils/initdb" -D "$base/d" -U glyph -A trust -E UTF8 >/dev/null
 lancer "$outils/pg_ctl" -D "$base/d" -l "$base/journal" -w -o "-p 5599 -k $base -c listen_addresses=127.0.0.1" start >/dev/null
-DATABASE_URL_TEST="postgresql://glyph@127.0.0.1:5599/postgres" npm test
+
+# Prisma écrit des pages entières à chaque erreur attendue. On n'affiche que le résultat.
+journal="${TMPDIR:-/tmp}/glyph-essai-serveur.log"
+resultat=0
+DATABASE_URL_TEST="postgresql://glyph@127.0.0.1:5599/postgres" npm test >"$journal" 2>&1 || resultat=$?
+grep -E '^(ok|not ok) |^# (pass|fail) ' "$journal" | cut -c1-160
+if [ "$resultat" != 0 ]; then
+  grep -E -A12 '^not ok ' "$journal" | cut -c1-200 | head -60
+  echo "Tout le détail est dans $journal. Y chercher avec grep, sans l'ouvrir en entier."
+fi
+exit "$resultat"

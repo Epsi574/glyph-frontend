@@ -16,7 +16,7 @@ Méthode mise au point par Pierre et Claude sur un autre projet en décembre 202
 - `.claude/rules/` : une phrase ou deux par sujet, lues seulement quand on touche aux fichiers concernés. Elles disent quelle note ouvrir.
 - `.claude/settings.json` : le résumé automatique arrive vers 200 000 tokens, et les connecteurs inutiles ici sont coupés, pour ce dépôt seulement.
 - `tests/notes.test.js` : `npm test` refuse un tiret cadratin, un lien mort, un fichier cité qui n'existe pas, une note absente du sommaire, un `CLAUDE.md` trop long ou une adresse de base de données.
-- `npm run test:serveur` : évite à chaque session de retrouver comment installer une base et Prisma.
+- `npm run test:serveur` : évite à chaque session de retrouver comment installer une base et Prisma. Il affiche moins de 1 000 caractères, contre 33 000 sans filtre. Une commande bavarde se filtre dans un script, pas à la main.
 
 ## Côté Pierre
 
