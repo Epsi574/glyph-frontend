@@ -1,14 +1,20 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App.jsx";
+import App from "./App";
+import { DEMO } from "./lib/mode";
+import "@fontsource/fraunces/latin-500.css";
+import "@fontsource/fraunces/latin-600.css";
+import "@fontsource/instrument-sans/latin-400.css";
+import "@fontsource/instrument-sans/latin-500.css";
+import "@fontsource/instrument-sans/latin-600.css";
 import "./index.css";
 
-console.log("ENV URL:", import.meta.env.VITE_SUPABASE_URL);
-console.log("ENV KEY:", import.meta.env.VITE_SUPABASE_ANON_KEY?.substring(0, 40));
-console.log("ENV API:", import.meta.env.VITE_API_URL);
+const connexion = DEMO ? import("./contexts/AuthDemo") : import("./contexts/AuthServeur");
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+connexion.then(({ AuthProvider }) => {
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <App AuthProvider={AuthProvider} />
+    </React.StrictMode>
+  );
+});

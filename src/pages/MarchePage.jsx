@@ -1,222 +1,125 @@
-// =============================================================
-// Page Marché — parcourir et gérer ses ventes
-// =============================================================
-
-import { useState, useEffect, useCallback } from "react";
-import { api } from "../lib/api";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { WordCard } from "../components/WordCard";
-import "./MarchePage.css";
-
-const TABS = [
-  { id: "parcourir", label: "Parcourir" },
-  { id: "mes-ventes", label: "Mes ventes" },
-];
+import { api } from "../lib/api";
+import { useListe } from "../lib/useListe";
+import { ChampRecherche, ChoixNiveau, Pages } from "../components/Filtres";
+import { WordCard, pieces } from "../components/WordCard";
 
 export function MarchePage() {
-  const [tab, setTab] = useState("parcourir");
-
+  const [onglet, setOnglet] = useState("annonces");
   return (
-    <div className="marche-page fade-in">
-      <h1>Marché</h1>
-
-      <div className="marche-tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            className={`marche-tab ${tab === t.id ? "active" : ""}`}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
+    <main className="page fondu">
+      <div className="entete">
+        <h1>Marché</h1>
+        <p>Les mots que d'autres joueurs veulent bien céder. Compare le prix à la cote avant d'acheter.</p>
       </div>
-
-      {tab === "parcourir" && <ParcourirTab />}
-      {tab === "mes-ventes" && <MesVentesTab />}
-    </div>
+      <div className="rangee">
+        <div className="choix" role="tablist">
+          <button role="tab" aria-selected={onglet === "annonces"} onClick={() => setOnglet("annonces")}>Toutes les annonces</button>
+          <button role="tab" aria-selected={onglet === "miennes"} onClick={() => setOnglet("miennes")}>Mes annonces</button>
+        </div>
+        <Link to="/vendre" className="bouton">Vendre un mot</Link>
+      </div>
+      {onglet === "annonces" ? <Annonces /> : <MesAnnonces />}
+    </main>
   );
 }
 
-// =============================================================
-// Onglet Parcourir
-// =============================================================
+function Ecart({ prix, cote }) {
+  const ecart = Math.round((prix / cote - 1) * 100);
+  if (ecart <= -5) return <span className="affaire">{-ecart} % sous la cote</span>;
+  if (ecart >= 5) return <span className="cher">{ecart} % au-dessus</span>;
+  return <span className="vendeur">au prix de la cote</span>;
+}
 
-function ParcourirTab() {
+function Annonces() {
   const { joueur, refreshJoueur } = useAuth();
+  const [filtres, setFiltres] = useState({ tri: "recent", tier: null, recherche: "", page: 1, limite: 20 });
+  const [message, setMessage] = useState(null);
+  const { donnees, erreur, recharger } = useListe("/api/marche", filtres);
+  const changer = (modif) => setFiltres((f) => ({ ...f, page: 1, ...modif }));
 
-  const [ventes, setVentes] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [achatEnCours, setAchatEnCours] = useState(null);
-  const [achatMessage, setAchatMessage] = useState(null);
-
-  const [tier, setTier] = useState("");
-  const [tri, setTri] = useState("recent");
-  const [recherche, setRecherche] = useState("");
-  const [rechercheInput, setRechercheInput] = useState("");
-  const [page, setPage] = useState(1);
-
-  const charger = useCallback(async () => {
-    setLoading(true);
+  async function acheter(vente) {
     try {
-      const params = new URLSearchParams();
-      if (tier) params.set("tier", tier);
-      params.set("tri", tri);
-      if (recherche) params.set("recherche", recherche);
-      params.set("page", page);
-      params.set("limite", 18);
-
-      const data = await api.get(`/api/marche?${params}`);
-      setVentes(data.ventes);
-      setPagination(data.pagination);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      await api.post(`/api/marche/acheter/${vente.id}`);
+      setMessage({ texte: `« ${vente.mot.mot} » est à toi.` });
+    } catch (e) {
+      setMessage({ erreur: true, texte: e.message });
     }
-  }, [tier, tri, recherche, page]);
-
-  useEffect(() => { charger(); }, [charger]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => { setRecherche(rechercheInput); setPage(1); }, 300);
-    return () => clearTimeout(timer);
-  }, [rechercheInput]);
-
-  async function handleAcheter(venteId, prix) {
-    if (joueur.monnaie < prix) {
-      setAchatMessage({ type: "error", text: "Monnaie insuffisante" });
-      return;
-    }
-    setAchatEnCours(venteId);
-    setAchatMessage(null);
-    try {
-      const result = await api.post(`/api/marche/acheter/${venteId}`);
-      setAchatMessage({ type: "success", text: `"${result.mot.mot}" ajouté à ta collection !` });
-      await refreshJoueur();
-      await charger();
-    } catch (err) {
-      setAchatMessage({ type: "error", text: err.message });
-    } finally {
-      setAchatEnCours(null);
-    }
+    await Promise.all([refreshJoueur(), recharger()]);
   }
 
   return (
-    <div>
-      <div className="marche-filters">
-        <input type="text" className="input" placeholder="Rechercher..." value={rechercheInput} onChange={(e) => setRechercheInput(e.target.value)} style={{ maxWidth: 220 }} />
-        <select className="input marche-select" value={tier} onChange={(e) => { setTier(e.target.value); setPage(1); }}>
-          <option value="">Tous les tiers</option>
-          <option value="1">Commun</option>
-          <option value="2">Rare</option>
-          <option value="3">Prisé</option>
-        </select>
-        <select className="input marche-select" value={tri} onChange={(e) => { setTri(e.target.value); setPage(1); }}>
-          <option value="recent">Plus récents</option>
-          <option value="prix_asc">Prix croissant</option>
-          <option value="prix_desc">Prix décroissant</option>
-          <option value="frequence">Fréquence</option>
+    <>
+      <div className="filtres">
+        <ChampRecherche onChange={(recherche) => changer({ recherche })} />
+        <ChoixNiveau niveau={filtres.tier} onChange={(tier) => changer({ tier })} />
+        <select className="champ" aria-label="Trier" value={filtres.tri} onChange={(e) => changer({ tri: e.target.value })}>
+          <option value="recent">Les plus récentes</option>
+          <option value="affaires">Les bonnes affaires</option>
+          <option value="prix_asc">Les moins chères</option>
+          <option value="prix_desc">Les plus chères</option>
         </select>
       </div>
-
-      {achatMessage && <div className={`marche-message marche-message-${achatMessage.type}`}>{achatMessage.text}</div>}
-      {error && <div className="marche-message marche-message-error">{error}</div>}
-
-      {loading ? (
-        <p className="text-soft text-center mt-2">Chargement...</p>
-      ) : ventes.length === 0 ? (
-        <div className="marche-empty card"><h3>Aucune annonce</h3><p className="text-soft" style={{ marginTop: 8 }}>Le marché est vide pour l'instant.</p></div>
-      ) : (
-        <>
-          <div className="marche-grid">
-            {ventes.map((vente) => (
-              <WordCard key={vente.id} mot={vente.mot} size="sm">
-                <div className="marche-card-footer">
-                  <div className="marche-card-price">
-                    <span className="marche-price-value">{vente.prix}</span>
-                    <span className="marche-price-label">pièces</span>
-                  </div>
-                  <div className="marche-card-seller">par {vente.vendeur.pseudo}</div>
-                  {vente.vendeur.id !== joueur?.id && (
-                    <button className="btn btn-primary marche-buy-btn" disabled={achatEnCours === vente.id} onClick={() => handleAcheter(vente.id, vente.prix)}>
-                      {achatEnCours === vente.id ? "..." : "Acheter"}
-                    </button>
-                  )}
-                </div>
-              </WordCard>
-            ))}
-          </div>
-          {pagination && pagination.totalPages > 1 && (
-            <div className="marche-pagination">
-              <button className="btn btn-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Précédent</button>
-              <span className="marche-page-info">{page} / {pagination.totalPages}</span>
-              <button className="btn btn-secondary" disabled={page >= pagination.totalPages} onClick={() => setPage(page + 1)}>Suivant</button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
+      {(message || erreur) && <p role="status" className={`message${message?.erreur || erreur ? " message-erreur" : ""}`}>{message?.texte || erreur}</p>}
+      {donnees?.ventes.length === 0 && <p className="vide doux">Aucune annonce ne correspond.</p>}
+      <div className="grille">
+        {donnees?.ventes.map((vente) => {
+          const manque = vente.prix - joueur.monnaie;
+          return (
+            <WordCard key={vente.id} mot={vente.mot}>
+              <span className="carte-prix"><strong>{pieces(vente.prix)}</strong></span>
+              <Ecart prix={vente.prix} cote={vente.mot.cote} />
+              <span className="vendeur">par <Link to={`/profil/${vente.vendeur.pseudo}`}>{vente.vendeur.pseudo}</Link></span>
+              {vente.vendeur.id !== joueur.id && (
+                <button className="bouton bouton-petit" disabled={manque > 0} onClick={() => acheter(vente)} aria-label={`Acheter ${vente.mot.mot}`}>
+                  {manque > 0 ? `Il manque ${manque}` : "Acheter"}
+                </button>
+              )}
+            </WordCard>
+          );
+        })}
+      </div>
+      <Pages pagination={donnees?.pagination} onChange={(page) => changer({ page })} />
+    </>
   );
 }
 
-// =============================================================
-// Onglet Mes ventes
-// =============================================================
-
-function MesVentesTab() {
-  const [ventes, setVentes] = useState([]);
-  const [loading, setLoading] = useState(true);
+function MesAnnonces() {
+  const { donnees, erreur, recharger } = useListe("/api/marche/mes-ventes", {});
   const [message, setMessage] = useState(null);
 
-  async function charger() {
-    setLoading(true);
+  async function retirer(vente) {
     try {
-      const data = await api.get("/api/marche/mes-ventes");
-      setVentes(data.ventes);
-    } catch (err) {
-      setMessage({ type: "error", text: err.message });
-    } finally {
-      setLoading(false);
+      await api.delete(`/api/marche/annuler/${vente.id}`);
+      setMessage(`« ${vente.mot.mot} » est revenu dans ta collection.`);
+    } catch (e) {
+      setMessage(e.message);
     }
+    recharger();
   }
 
-  useEffect(() => { charger(); }, []);
-
-  async function handleAnnuler(venteId) {
-    try {
-      await api.delete(`/api/marche/annuler/${venteId}`);
-      setMessage({ type: "success", text: "Annonce annulée, mot remis en inventaire" });
-      await charger();
-    } catch (err) {
-      setMessage({ type: "error", text: err.message });
-    }
-  }
-
-  if (loading) return <p className="text-soft text-center mt-2">Chargement...</p>;
-
+  if (!donnees) return <p className="doux">{erreur || "Chargement…"}</p>;
   return (
-    <div>
-      {message && <div className={`marche-message marche-message-${message.type}`}>{message.text}</div>}
-      {ventes.length === 0 ? (
-        <div className="marche-empty card"><h3>Aucune vente en cours</h3><p className="text-soft" style={{ marginTop: 8 }}>Utilise le bouton + dans la barre de navigation pour vendre un mot.</p></div>
-      ) : (
-        <div className="marche-grid">
-          {ventes.map((vente) => (
-            <WordCard key={vente.id} mot={vente.mot} size="sm">
-              <div className="marche-card-footer">
-                <div className="marche-card-price">
-                  <span className="marche-price-value">{vente.prix}</span>
-                  <span className="marche-price-label">pièces</span>
-                </div>
-                <button className="btn btn-secondary" style={{ fontSize: 12, padding: "6px 12px" }} onClick={() => handleAnnuler(vente.id)}>Annuler</button>
-              </div>
-            </WordCard>
-          ))}
+    <>
+      {message && <p className="message" role="status">{message}</p>}
+      {donnees.ventes.length === 0 && (
+        <div className="vide">
+          <h3>Tu ne vends rien pour l'instant</h3>
+          <p className="doux">Un mot proposé près de sa cote part vite.</p>
+          <Link to="/vendre" className="bouton">Vendre un mot</Link>
         </div>
       )}
-    </div>
+      <div className="grille">
+        {donnees.ventes.map((vente) => (
+          <WordCard key={vente.id} mot={vente.mot}>
+            <span className="carte-prix"><strong>{pieces(vente.prix)}</strong></span>
+            <Ecart prix={vente.prix} cote={vente.mot.cote} />
+            <button className="bouton bouton-clair bouton-petit" onClick={() => retirer(vente)}>Retirer</button>
+          </WordCard>
+        ))}
+      </div>
+    </>
   );
 }

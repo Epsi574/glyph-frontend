@@ -1,41 +1,53 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
-import { AuthProvider } from "./contexts/AuthContext";
-import { ProtectedRoute } from "./components/ProtectedRoute";
-import { Layout } from "./components/Layout";
 
+import { useAuth } from "./contexts/AuthContext";
+import { DEMO } from "./lib/mode";
+import { Layout } from "./components/Layout";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
-import { HomePage } from "./pages/HomePage";
+import { AccueilPage } from "./pages/AccueilPage";
 import { PackPage } from "./pages/PackPage";
+import { DuelPage } from "./pages/DuelPage";
 import { InventairePage } from "./pages/InventairePage";
-import { ProfilPage } from "./pages/ProfilPage";
 import { MarchePage } from "./pages/MarchePage";
-import { RecherchePage } from "./pages/RecherchePage";
-import { BoutiquePage } from "./pages/BoutiquePage";
 import { VendrePage } from "./pages/VendrePage";
+import { BoutiquePage } from "./pages/BoutiquePage";
+import { RecherchePage } from "./pages/RecherchePage";
+import { ProfilPage } from "./pages/ProfilPage";
 
-export default function App() {
+// VITE_ROUTES=memoire sert quand le jeu est intégré dans une autre page, sans barre d'adresse à lui.
+const Routeur = import.meta.env.VITE_ROUTES === "memoire" ? MemoryRouter : BrowserRouter;
+const surVercel = location.hostname.endsWith(".vercel.app");
+
+function Prive() {
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return <p className="page doux">Chargement…</p>;
+  return isAuthenticated ? <Layout /> : <Navigate to="/login" replace />;
+}
+
+export default function App({ AuthProvider }) {
   return (
-    <BrowserRouter>
+    <Routeur>
       <AuthProvider>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/profil/:pseudo" element={<ProfilPage />} />
-
-          <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-            <Route path="/" element={<HomePage />} />
+          {!DEMO && <Route path="/login" element={<LoginPage />} />}
+          {!DEMO && <Route path="/register" element={<RegisterPage />} />}
+          <Route element={<Prive />}>
+            <Route path="/" element={<AccueilPage />} />
             <Route path="/pack" element={<PackPage />} />
+            <Route path="/duel" element={<DuelPage />} />
             <Route path="/inventaire" element={<InventairePage />} />
             <Route path="/marche" element={<MarchePage />} />
-            <Route path="/recherche" element={<RecherchePage />} />
-            <Route path="/boutique" element={<BoutiquePage />} />
             <Route path="/vendre" element={<VendrePage />} />
+            <Route path="/boutique" element={<BoutiquePage />} />
+            <Route path="/recherche" element={<RecherchePage />} />
+            <Route path="/profil/:pseudo" element={<ProfilPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
       </AuthProvider>
-      <Analytics />
-    </BrowserRouter>
+      {surVercel && <Analytics />}
+    </Routeur>
   );
 }

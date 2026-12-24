@@ -1,0 +1,124 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+import { classer, cote, lireDictionnaire } from "../regles/rarete.js";
+import { PACKS, composerPack, statutPack, tirerNiveau } from "../regles/packs.js";
+import { composerDuel, gagnantDuel, motsDeDuel } from "../regles/duel.js";
+import { lirePrix, verifierAchat } from "../regles/marche.js";
+import { construire, lireBlocage } from "../dictionnaire/construire.mjs";
+
+const lire = (chemin) => fs.readFileSync(new URL(chemin, import.meta.url), "utf8");
+const mots = classer(lireDictionnaire(lire("../dictionnaire/mots.tsv")));
+const trouver = (mot) => mots.find((m) => m.mot === mot);
+
+function hasardFixe(graine = 1) {
+  let a = graine;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test("plus un mot est courant, plus il vaut cher", () => {
+  assert.equal(trouver("maison").tier, 3);
+  assert.equal(trouver("libellule").tier, 2);
+  assert.equal(trouver("brimborion").tier, 1);
+  assert.ok(trouver("maison").cote > trouver("libellule").cote);
+  assert.ok(trouver("libellule").cote > trouver("brimborion").cote);
+  assert.ok(cote(10) > cote(8));
+});
+
+test("un mot prisé est toujours au moins aussi courant qu'un mot recherché", () => {
+  const frequences = (tier) => mots.filter((m) => m.tier === tier).map((m) => m.frequence);
+  assert.ok(Math.min(...frequences(3)) >= Math.max(...frequences(2)));
+  assert.ok(Math.min(...frequences(2)) >= Math.max(...frequences(1)));
+});
+
+test("à fréquence égale, l'ordre alphabétique n'avantage personne", () => {
+  const exAequo = Array.from({ length: 1000 }, (_, i) => ({ mot: `mot${String(i).padStart(4, "0")}`, frequence: 1 }));
+  const rangs = classer(exAequo).map((m, i) => (m.tier === 3 ? i : -1)).filter((i) => i >= 0);
+  assert.equal(rangs.length, 100);
+  const moyenne = rangs.reduce((a, b) => a + b, 0) / rangs.length;
+  assert.ok(Math.abs(moyenne - 500) < 120, `rang moyen ${moyenne}`);
+});
+
+test("le dictionnaire ajoute le pluriel au singulier et respecte le blocage", () => {
+  const tsv = [
+    "ortho\tlemme\tcgram\tnombre\tfreqlivres",
+    "nuage\tnuage\tNOM\ts\t30",
+    "nuages\tnuage\tNOM\tp\t40.5",
+    "manger\tmanger\tVER\t\t90",
+    "routeur\trouteur\tNOM\ts\t0",
+    "affreux\taffreux\tNOM\ts\t2",
+    "affreusement\taffreusement\tNOM\ts\t2",
+  ].join("\n");
+  assert.deepEqual(construire(tsv, lireBlocage("# commentaire\naffreu*\n")), [{ mot: "nuage", frequence: 70.5 }]);
+});
+
+test("les chances d'un pack font bien 100 %", () => {
+  for (const pack of Object.values(PACKS)) {
+    for (const { chances } of pack.cartes) {
+      assert.ok(Math.abs(chances[1] + chances[2] + chances[3] - 1) < 1e-9);
+    }
+  }
+});
+
+test("sur beaucoup de tirages, les niveaux sortent aux chances annoncées", () => {
+  const hasard = hasardFixe(7);
+  const chances = PACKS.quotidien.cartes[2].chances;
+  const compte = { 1: 0, 2: 0, 3: 0 };
+  for (let i = 0; i < 40000; i++) compte[tirerNiveau(chances, hasard)]++;
+  for (const niveau of [1, 2, 3]) assert.ok(Math.abs(compte[niveau] / 40000 - chances[niveau]) < 0.01);
+});
+
+test("un pack ne contient jamais deux fois le même mot, et se rabat sur le niveau en dessous", async () => {
+  const reserve = { 3: [], 2: [{ id: 1, tier: 2 }], 1: [{ id: 2, tier: 1 }, { id: 3, tier: 1 }] };
+  const piocher = (niveau, pris) => reserve[niveau].find((m) => !pris.includes(m.id)) || null;
+  const cartes = await composerPack(PACKS.premium, piocher, () => 0);
+  assert.deepEqual(cartes.map((c) => c.id), [1, 2, 3]);
+  await assert.rejects(() => composerPack(PACKS.premium, () => null), /plus aucun mot/);
+});
+
+test("acheter des packs pour les revendre ne rapporte pas d'argent", () => {
+  const moyenne = (tier) => {
+    const cotes = mots.filter((m) => m.tier === tier).map((m) => m.cote);
+    return cotes.reduce((a, b) => a + b, 0) / cotes.length;
+  };
+  const parNiveau = { 1: moyenne(1), 2: moyenne(2), 3: moyenne(3) };
+  for (const pack of [PACKS.standard, PACKS.premium]) {
+    const valeur = pack.cartes.reduce(
+      (total, { chances }) => total + [1, 2, 3].reduce((s, n) => s + chances[n] * parNiveau[n], 0), 0
+    );
+    assert.ok(valeur < pack.prix, `${pack.nom} : ${valeur.toFixed(0)} pièces pour ${pack.prix}`);
+  }
+});
+
+test("le pack du jour revient à minuit, heure de Paris", () => {
+  const soir = new Date("2026-12-24T22:30:00Z"); // 23 h 30 à Paris
+  assert.equal(statutPack(null, soir).disponible, true);
+  assert.deepEqual(statutPack(new Date("2026-12-24T08:00:00Z"), soir), { disponible: false, prochainPack: "0 h 30" });
+  assert.equal(statutPack(soir, new Date("2026-12-24T23:01:00Z")).disponible, true);
+});
+
+test("un duel oppose deux mots connus, et le plus courant gagne", () => {
+  const hasard = hasardFixe(3);
+  const candidats = motsDeDuel(mots);
+  for (let i = 0; i < 200; i++) {
+    const duel = composerDuel(candidats, hasard);
+    const gagnant = gagnantDuel(duel);
+    const perdant = duel.find((m) => m !== gagnant);
+    assert.ok(gagnant.frequence / perdant.frequence >= 1.6);
+    assert.ok(perdant.frequence >= 4);
+  }
+});
+
+test("le marché refuse les prix absurdes, l'achat à crédit et l'achat à soi-même", () => {
+  assert.equal(lirePrix("50"), 50);
+  for (const mauvais of ["", 0, -3, 2.5, "abc", 1_000_001, null]) assert.throws(() => lirePrix(mauvais));
+  assert.throws(() => verifierAchat({ prix: 10, vendeurId: "a", acheteurId: "a", monnaie: 99 }), /ton propre mot/);
+  assert.throws(() => verifierAchat({ prix: 10, vendeurId: "a", acheteurId: "b", monnaie: 9 }), /manque/);
+  verifierAchat({ prix: 10, vendeurId: "a", acheteurId: "b", monnaie: 10 });
+});

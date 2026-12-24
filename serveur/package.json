@@ -1,26 +1,23 @@
 {
-  "name": "jeu-de-mots",
-  "version": "0.1.0",
-  "type": "module",
+  "name": "glyph-serveur",
   "private": true,
+  "version": "2.0.0",
+  "type": "module",
   "scripts": {
-    "dev": "node --watch server.mjs",
-    "import": "node scripts/import-dictionnaire.mjs",
-    "clean": "node scripts/nettoyer-dictionnaire.mjs",
-    "drop": "node scripts/drop-collection.mjs",
-    "studio": "npx prisma studio",
-    "db:push": "npx prisma db push",
-    "db:reset": "npx prisma db push --force-reset"
+    "dev": "node --watch index.mjs",
+    "start": "node index.mjs",
+    "tables": "prisma migrate deploy",
+    "import": "node importer.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
-    "@prisma/client": "^6.9.0",
+    "@prisma/adapter-pg": "^6.19.0",
+    "@prisma/client": "^6.19.0",
     "@supabase/supabase-js": "^2.49.0",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
-    "socket.io": "^4.8.0"
-  },
-  "devDependencies": {
-    "prisma": "^6.9.0"
+    "prisma": "^6.19.0"
   }
 }

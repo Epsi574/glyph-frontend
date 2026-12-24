@@ -1,15 +1,10 @@
-// =============================================================
-// SCHEMA PRISMA — Jeu de collection de mots (v2 : système hybride)
-// =============================================================
-// Changements vs v1 :
-//   - Rareté remplacée par "tier de drop" (1, 2, 3)
-//   - Fréquence visible comme stat sur la carte du mot
-//   - Collection ajoutée pour les drops thématiques
-//   - Pas de label COMMUN/RARE/LEGENDAIRE — la valeur émerge du marché
-// =============================================================
+// Un mot appartient à un joueur, ou il est en vente, ou il est libre. Jamais deux à la fois.
+// C'est la base qui le garantit : "motId" est unique dans l'inventaire et dans le marché,
+// et chaque passage de l'un à l'autre se fait dans une seule transaction.
 
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  engineType = "client"
 }
 
 datasource db {
@@ -17,98 +12,85 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// =============================================================
-// TABLE : MOTS
-// =============================================================
 model Mot {
-  id          Int       @id @default(autoincrement())
-  mot         String    @unique              // Le mot (unique dans tout le jeu)
-  definition  String?                        // Définition (enrichie plus tard)
-  tier        Int       @default(1)          // Tier de drop : 1=facile, 2=moyen, 3=difficile à obtenir
-  categorie   String                         // nom, verbe, adjectif, adverbe
-  longueur    Int                            // Nombre de lettres
-  frequence   Float     @default(0)          // Fréquence d'usage (STAT VISIBLE sur la carte)
-  collection  String    @default("fondation") // "fondation", "verbes", "adjectifs"...
-  actif       Boolean   @default(true)        // false = pas encore droppable (futurs drops)
-  createdAt   DateTime  @default(now())
+  id        Int    @id
+  mot       String @unique
+  tier      Int // 1 oublié, 2 recherché, 3 prisé
+  categorie String @default("nom")
+  longueur  Int
+  frequence Float // par million de mots, dans les livres
+  cote      Int // prix de référence, en pièces
 
   inventaire   Inventaire?
-  marche       Marche?
+  vente        Vente?
   transactions Transaction[]
 
-  @@index([tier, actif])                     // Index pour le tirage pondéré
-  @@index([categorie])
-  @@index([collection])
+  @@index([tier])
   @@index([frequence])
   @@map("mots")
 }
 
-// =============================================================
-// TABLE : JOUEURS
-// =============================================================
 model Joueur {
-  id              String    @id @default(uuid())
+  id              String    @id
   pseudo          String    @unique
   email           String    @unique
-  monnaie         Int       @default(100)
+  monnaie         Int       @default(150)
   dernierPack     DateTime?
   dateInscription DateTime  @default(now())
 
-  inventaire      Inventaire[]
-  ventesMarche    Marche[]        @relation("Vendeur")
-  achats          Transaction[]   @relation("Acheteur")
-  ventes          Transaction[]   @relation("VendeurTransaction")
+  // Les duels du jour
+  duelJour   String?
+  duelJoues  Int     @default(0)
+  duelGagnes Int     @default(0)
+  duelMotA   Int?
+  duelMotB   Int?
+
+  inventaire Inventaire[]
+  annonces   Vente[]
+  achats     Transaction[] @relation("Acheteur")
+  ventes     Transaction[] @relation("Vendeur")
 
   @@map("joueurs")
 }
 
-// =============================================================
-// TABLE : INVENTAIRE
-// =============================================================
 model Inventaire {
-  id        Int      @id @default(autoincrement())
-  joueurId  String
-  motId     Int      @unique                  // UN mot = UN propriétaire
-  obtenuLe  DateTime @default(now())
-  slot      Int?                              // Emplacement dans le pack (1, 2 ou 3)
+  motId    Int      @id
+  joueurId String
+  obtenuLe DateTime @default(now())
+  slot     Int?
 
-  joueur    Joueur   @relation(fields: [joueurId], references: [id])
-  mot       Mot      @relation(fields: [motId], references: [id])
+  joueur Joueur @relation(fields: [joueurId], references: [id], onDelete: Cascade)
+  mot    Mot    @relation(fields: [motId], references: [id])
 
-  @@unique([joueurId, motId])
+  @@index([joueurId])
   @@map("inventaire")
 }
 
-// =============================================================
-// TABLE : MARCHÉ
-// =============================================================
-model Marche {
-  id              Int      @id @default(autoincrement())
-  vendeurId       String
-  motId           Int      @unique
-  prix            Int
-  dateMiseEnVente DateTime @default(now())
+model Vente {
+  id        Int      @id @default(autoincrement())
+  motId     Int      @unique
+  vendeurId String
+  prix      Int
+  date      DateTime @default(now())
 
-  vendeur         Joueur   @relation("Vendeur", fields: [vendeurId], references: [id])
-  mot             Mot      @relation(fields: [motId], references: [id])
+  vendeur Joueur @relation(fields: [vendeurId], references: [id], onDelete: Cascade)
+  mot     Mot    @relation(fields: [motId], references: [id])
 
+  @@index([vendeurId])
   @@map("marche")
 }
 
-// =============================================================
-// TABLE : TRANSACTIONS
-// =============================================================
 model Transaction {
-  id          Int      @id @default(autoincrement())
-  acheteurId  String
-  vendeurId   String
-  motId       Int
-  prix        Int
-  date        DateTime @default(now())
+  id         Int      @id @default(autoincrement())
+  motId      Int
+  acheteurId String
+  vendeurId  String
+  prix       Int
+  date       DateTime @default(now())
 
-  acheteur    Joueur   @relation("Acheteur", fields: [acheteurId], references: [id])
-  vendeur     Joueur   @relation("VendeurTransaction", fields: [vendeurId], references: [id])
-  mot         Mot      @relation(fields: [motId], references: [id])
+  mot      Mot    @relation(fields: [motId], references: [id])
+  acheteur Joueur @relation("Acheteur", fields: [acheteurId], references: [id], onDelete: Cascade)
+  vendeur  Joueur @relation("Vendeur", fields: [vendeurId], references: [id], onDelete: Cascade)
 
   @@map("transactions")
 }
