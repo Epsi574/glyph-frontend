@@ -5,6 +5,7 @@ import { ApiError } from "./api";
 const ERREURS = {
   INVALID_EMAIL_OR_PASSWORD: "Adresse mail ou mot de passe incorrect",
   INVALID_EMAIL: "Cette adresse mail n'est pas valide",
+  VALIDATION_ERROR: "Vérifie ton adresse mail et ton mot de passe",
   USER_ALREADY_EXISTS: "Cette adresse mail a déjà un compte",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Cette adresse mail a déjà un compte",
   PASSWORD_TOO_SHORT: "Le mot de passe doit faire au moins 8 caractères",
