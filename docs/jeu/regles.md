@@ -37,6 +37,20 @@
 - On ne prend que des mots assez connus, avec un écart de fréquence ni évident ni invisible.
 - La réponse ne part jamais vers le navigateur avant que le joueur ait choisi.
 
+## Le défi du jour
+
+- Cinq duels par jour, les mêmes pour tout le monde, à l'adresse `/defi`. Réglages dans `regles/defi.js`.
+- Il se calcule dans le navigateur à partir de la date. Les réponses y sont donc cachées mais trouvables : pour cette raison, il ne rapporte pas de pièces.
+- Changer le dictionnaire ou les réglages des duels change le défi du jour en cours. Le faire plutôt juste après minuit.
+
+## Le classement entre amis
+
+- On crée un groupe, on envoie son lien, et chacun entre avec un prénom, sans compte. Page `/amis`, réglages dans `regles/groupes.js`.
+- Une bonne réponse au défi du jour vaut un point. On additionne du lundi au dimanche, heure de Paris. À égalité, on partage la place.
+- Seul le premier résultat du jour compte. Il compte aussi quand on rejoint un groupe après avoir joué.
+- Quelqu'un qui n'a pas joué depuis le lundi de la semaine passée n'est plus affiché. Il revient dès qu'il rejoue.
+- C'est un classement de confiance : les réponses du défi sont trouvables dans le navigateur. Il ne rapporte donc pas de pièces. Qui efface ses données redevient un inconnu et doit rejoindre avec un autre prénom, ce que le groupe voit.
+
 ## Les collections à compléter
 
 - Dix collections, réglées dans `regles/collections.js`, avec trois paliers chacune. Les mots des thèmes sont choisis à la main dans `regles/themes.js`.

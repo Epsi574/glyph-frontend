@@ -2,12 +2,14 @@ import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from "react-rout
 import { Analytics } from "@vercel/analytics/react";
 
 import { useAuth } from "./contexts/AuthContext";
-import { DEMO } from "./lib/mode";
+import { DEMO, EN_LIGNE } from "./lib/mode";
 import { Layout } from "./components/Layout";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { AccueilPage } from "./pages/AccueilPage";
 import { PackPage } from "./pages/PackPage";
+import { AmisPage } from "./pages/AmisPage";
+import { DefiPage } from "./pages/DefiPage";
 import { DuelPage } from "./pages/DuelPage";
 import { InventairePage } from "./pages/InventairePage";
 import { CollectionsPage } from "./pages/CollectionsPage";
@@ -35,6 +37,8 @@ export default function App({ AuthProvider }) {
         <Routes>
           {!DEMO && <Route path="/login" element={<LoginPage />} />}
           {!DEMO && <Route path="/register" element={<RegisterPage />} />}
+          <Route path="/defi" element={<DefiPage />} />
+          {EN_LIGNE && <Route path="/amis/:code?" element={<AmisPage />} />}
           <Route element={<Prive />}>
             <Route path="/" element={<AccueilPage />} />
             <Route path="/pack" element={<PackPage />} />

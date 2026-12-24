@@ -59,9 +59,9 @@ export function CollectionPage() {
       </section>
 
       {cases ? (
-        <ol className="cases">
+        <ol className="tuiles">
           {cases.map(({ nom: titre, mot }) => (
-            <li key={titre} className={mot ? `case niveau-${mot.tier}` : "case case-vide"}>
+            <li key={titre} className={mot ? `tuile niveau-${mot.tier}` : "tuile tuile-vide"}>
               <strong>{titre.toUpperCase()}</strong><span>{mot ? mot.mot : "à trouver"}</span>
             </li>
           ))}

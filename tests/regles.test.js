@@ -5,6 +5,8 @@ import fs from "node:fs";
 import { classer, cote, lireDictionnaire } from "../regles/rarete.js";
 import { PACKS, composerPack, statutPack, tirerNiveau } from "../regles/packs.js";
 import { composerDuel, gagnantDuel, motsDeDuel } from "../regles/duel.js";
+import { composerDefi, numeroDefi, texteDefi } from "../regles/defi.js";
+import { classerAmis, compterJustes, lireNom, semaineDe } from "../regles/groupes.js";
 import { lirePrix, verifierAchat } from "../regles/marche.js";
 import { construire, lireBlocage } from "../dictionnaire/construire.mjs";
 
@@ -121,4 +123,54 @@ test("le marché refuse les prix absurdes, l'achat à crédit et l'achat à soi-
   assert.throws(() => verifierAchat({ prix: 10, vendeurId: "a", acheteurId: "a", monnaie: 99 }), /ton propre mot/);
   assert.throws(() => verifierAchat({ prix: 10, vendeurId: "a", acheteurId: "b", monnaie: 9 }), /manque/);
   verifierAchat({ prix: 10, vendeurId: "a", acheteurId: "b", monnaie: 10 });
+});
+
+test("le défi du jour est le même pour tout le monde et change chaque jour", () => {
+  const noms = (jour) => composerDefi(mots, jour).map((paire) => paire.map((m) => m.mot).join(" ou "));
+  assert.deepEqual(noms("2026-12-25"), noms("2026-12-25"));
+  assert.notDeepEqual(noms("2026-12-25"), noms("2026-12-26"));
+
+  const debut = Date.parse("2026-12-24");
+  for (let i = 0; i < 400; i++) {
+    const duels = composerDefi(mots, new Date(debut + i * 24 * 3600 * 1000).toISOString().slice(0, 10));
+    assert.equal(new Set(duels.flat().map((m) => m.id)).size, 10, "cinq duels, dix mots différents");
+    const ecarts = duels.map(([a, b]) => Math.max(a.frequence / b.frequence, b.frequence / a.frequence));
+    assert.ok(ecarts.every((e, n) => n === 0 || e <= ecarts[n - 1]), "du plus facile au plus serré");
+  }
+});
+
+test("le résultat du défi se partage sans dévoiler les mots", () => {
+  assert.equal(numeroDefi("2026-12-24"), 1);
+  assert.equal(numeroDefi("2027-03-29"), 96, "le changement d'heure ne décale rien");
+  assert.equal(
+    texteDefi("2026-12-25", [true, true, false, true, true], "https://exemple.fr/defi"),
+    "Glyph, défi n° 2 : 4/5\n🟩🟩⬜🟩🟩\nhttps://exemple.fr/defi"
+  );
+});
+
+test("la semaine du classement va du lundi au dimanche", () => {
+  const semaine = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"];
+  for (const jour of semaine) assert.deepEqual(semaineDe(jour), semaine);
+  assert.equal(semaineDe("2026-12-28")[0], "2026-12-28");
+  assert.equal(semaineDe("2027-01-01", 1)[0], "2026-12-21", "la semaine d'avant, à cheval sur deux années");
+});
+
+test("le classement additionne la semaine, partage les places et oublie les absents", () => {
+  const { lignes, semainePassee } = classerAmis([
+    { pseudo: "Zoé", arrivee: "2026-12-01", scores: { "2026-12-21": 5, "2026-12-24": 3, "2026-12-18": 5 } },
+    { pseudo: "Ana", arrivee: "2026-12-01", scores: { "2026-12-22": 4, "2026-12-23": 4 } },
+    { pseudo: "Bob", arrivee: "2026-12-24", scores: {} },
+    { pseudo: "Zéro", arrivee: "2026-12-01", scores: { "2026-12-24": 0 }, moi: true },
+    { pseudo: "Parti", arrivee: "2026-11-01", scores: { "2026-12-13": 5 } },
+  ], "2026-12-24");
+  assert.deepEqual(lignes.map((l) => [l.place, l.pseudo, l.points]), [[1, "Ana", 8], [1, "Zoé", 8], [3, "Bob", 0], [3, "Zéro", 0]]);
+  assert.deepEqual(lignes[3].jours, [null, null, null, 0, null, null, null], "zéro n'est pas une absence");
+  assert.deepEqual(semainePassee, { gagnants: ["Zoé"], points: 5 });
+});
+
+test("un prénom est nettoyé, un résultat doit être complet", () => {
+  assert.equal(lireNom("  Jean \n  Paul ", "Ton prénom"), "Jean Paul");
+  for (const mauvais of ["", " a ", "x".repeat(21), null, 12]) assert.throws(() => lireNom(mauvais, "Ton prénom"));
+  assert.equal(compterJustes([true, false, true, true, false]), 3);
+  for (const mauvais of [null, [true], [1, 1, 1, 1, 1], Array(6).fill(true)]) assert.throws(() => compterJustes(mauvais));
 });
