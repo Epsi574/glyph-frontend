@@ -177,3 +177,22 @@ test("les listes, la recherche et les profils répondent comme dans la démo", o
   assert.deepEqual([stats.totalMots, stats.enVente], [1, 2]);
   assert.equal((await appeler(null, "GET", "/api/profil/personne")).statut, 404);
 });
+
+test("dix clics en même temps ne touchent un palier de collection qu'une fois", options, async () => {
+  const animaux = await prisma.mot.findMany({ where: { mot: { in: ["abeille", "zèbre"] } } });
+  const toucher = () => appeler("ana", "POST", "/api/collections/bestiaire/toucher", { objectif: 2 });
+  assert.equal((await toucher()).statut, 403);
+  await prisma.inventaire.create({ data: { motId: animaux[0].id, joueurId: ids.ana } });
+  const vente = await prisma.vente.create({ data: { motId: animaux[1].id, vendeurId: ids.bob, prix: 10 } });
+  const avant = await appeler("ana", "GET", "/api/collections/bestiaire");
+  assert.deepEqual([avant.avancee, avant.annonces.map((v) => v.id)], [1, [vente.id]]);
+  assert.equal((await appeler("ana", "POST", `/api/marche/acheter/${vente.id}`)).statut, 200);
+
+  const statuts = (await enMemeTemps(10, toucher)).map((r) => r.statut).sort();
+  assert.deepEqual(statuts, [200, ...Array(9).fill(409)]);
+  assert.equal(await monnaie("ana"), 160);
+  const { collections } = await appeler("ana", "GET", "/api/collections");
+  assert.equal(collections.find((c) => c.id === "bestiaire").paliers[0].etat, "touche");
+  assert.equal((await appeler("ana", "GET", "/api/collections/rien")).statut, 404);
+  assert.equal((await appeler(null, "GET", "/api/collections")).statut, 401);
+});

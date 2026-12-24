@@ -37,6 +37,14 @@
 - On ne prend que des mots assez connus, avec un écart de fréquence ni évident ni invisible.
 - La réponse ne part jamais vers le navigateur avant que le joueur ait choisi.
 
+## Les collections à compléter
+
+- Dix collections, réglées dans `regles/collections.js`, avec trois paliers chacune. Les mots des thèmes sont choisis à la main dans `regles/themes.js`.
+- **On demande un nombre de mots parmi beaucoup, jamais une liste exacte.** Chaque mot n'ayant qu'un propriétaire, une liste exacte ne serait finie que par un seul joueur. Un test vérifie qu'il y a au moins dix fois plus de mots que le dernier palier n'en demande.
+- Deux collections ont des cases à remplir avec le mot de son choix : l'abécédaire et l'escalier. Les mots en X sont six dans tout le jeu, donc six joueurs au plus peuvent finir l'abécédaire.
+- Un palier se touche une seule fois, tant qu'on possède les mots. Un mot en vente ne compte pas. Revendre ensuite ne reprend pas les pièces.
+- Rythme mesuré sur 60 jours de démo : avec les packs seuls, les premiers paliers des thèmes prennent un à deux mois. En achetant au marché, une semaine ou deux.
+
 ## Les pièces
 
 - Un joueur commence avec 150 pièces. Un jour complet en rapporte 50 : 10 avec le pack, 40 avec les duels. Il faut donc deux jours pour un pack standard, sans vendre.

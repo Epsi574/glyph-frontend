@@ -8,5 +8,6 @@
 | 24 décembre | Reprise presque complète. Règle retournée (un mot courant vaut cher), nouveau dictionnaire, nouveau site, lettrines en mosaïque, duels, démo sans compte, un seul dépôt, achats protégés contre les clics simultanés, tests automatiques, README. |
 | 24 décembre | Base et comptes sur Neon, serveur sur Vercel, choix entre démo et jeu en ligne. |
 | 24 décembre | Notes rangées dans `docs/`, règles par dossier, test des notes et essai du serveur en une commande. |
+| 24 décembre | Dix collections à compléter, avec des paliers qui rapportent des pièces. |
 
 Le détail de chaque changement est dans l'historique Git (`git log`). Celui de l'ancien serveur y est aussi, sous `serveur/`.

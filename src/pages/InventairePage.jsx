@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useListe } from "../lib/useListe";
+import { OngletsCollection } from "../components/Collections";
 import { ChampRecherche, ChoixNiveau, Pages } from "../components/Filtres";
 import { WordCard, pieces } from "../components/WordCard";
 
@@ -16,6 +17,7 @@ export function InventairePage() {
     return (
       <main className="page fondu">
         <h1>Ma collection</h1>
+        <OngletsCollection />
         <div className="vide">
           <h3>Elle est encore vide</h3>
           <p className="doux">Ton premier pack t'offre trois mots.</p>
@@ -31,6 +33,7 @@ export function InventairePage() {
         <h1>Ma collection</h1>
         <p>{stats.totalInventaire} {stats.totalInventaire > 1 ? "mots" : "mot"}, {pieces(stats.valeur)} au prix de la cote.</p>
       </div>
+      <OngletsCollection />
       <div className="filtres">
         <ChampRecherche onChange={(recherche) => changer({ recherche })} />
         <ChoixNiveau niveau={filtres.tier} compte={stats.parTier} onChange={(tier) => changer({ tier })} />

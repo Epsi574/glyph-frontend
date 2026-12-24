@@ -41,6 +41,9 @@ export function creerApp({ prisma, comptes }) {
     return jeu.ouvrirPack(joueur, req.params.type);
   }));
   app.get("/api/inventaire", enJoueur((joueur, req) => jeu.inventaire(joueur, req.query)));
+  app.get("/api/collections", enJoueur((joueur) => jeu.collections(joueur)));
+  app.get("/api/collections/:id", enJoueur((joueur, req) => jeu.collection(joueur, req.params.id)));
+  app.post("/api/collections/:id/toucher", enJoueur((joueur, req) => jeu.toucherPalier(joueur, req.params.id, req.body?.objectif)));
   app.get("/api/marche/mes-ventes", enJoueur((joueur) => jeu.mesVentes(joueur)));
   app.post("/api/marche/vendre", enJoueur((joueur, req) => jeu.vendre(joueur, req.body)));
   app.post("/api/marche/acheter/:id", enJoueur((joueur, req) => jeu.acheter(joueur, req.params.id)));

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
 import { useListe } from "../lib/useListe";
+import { Annonce, Ecart } from "../components/Annonce";
 import { ChampRecherche, ChoixNiveau, Pages } from "../components/Filtres";
 import { WordCard, pieces } from "../components/WordCard";
 
@@ -26,15 +27,8 @@ export function MarchePage() {
   );
 }
 
-function Ecart({ prix, cote }) {
-  const ecart = Math.round((prix / cote - 1) * 100);
-  if (ecart <= -5) return <span className="affaire">{-ecart} % sous la cote</span>;
-  if (ecart >= 5) return <span className="cher">{ecart} % au-dessus</span>;
-  return <span className="vendeur">au prix de la cote</span>;
-}
-
 function Annonces() {
-  const { joueur, refreshJoueur } = useAuth();
+  const { refreshJoueur } = useAuth();
   const [filtres, setFiltres] = useState({ tri: "recent", tier: null, recherche: "", page: 1, limite: 20 });
   const [message, setMessage] = useState(null);
   const { donnees, erreur, recharger } = useListe("/api/marche", filtres);
@@ -65,21 +59,7 @@ function Annonces() {
       {(message || erreur) && <p role="status" className={`message${message?.erreur || erreur ? " message-erreur" : ""}`}>{message?.texte || erreur}</p>}
       {donnees?.ventes.length === 0 && <p className="vide doux">Aucune annonce ne correspond.</p>}
       <div className="grille">
-        {donnees?.ventes.map((vente) => {
-          const manque = vente.prix - joueur.monnaie;
-          return (
-            <WordCard key={vente.id} mot={vente.mot}>
-              <span className="carte-prix"><strong>{pieces(vente.prix)}</strong></span>
-              <Ecart prix={vente.prix} cote={vente.mot.cote} />
-              <span className="vendeur">par <Link to={`/profil/${vente.vendeur.pseudo}`}>{vente.vendeur.pseudo}</Link></span>
-              {vente.vendeur.id !== joueur.id && (
-                <button className="bouton bouton-petit" disabled={manque > 0} onClick={() => acheter(vente)} aria-label={`Acheter ${vente.mot.mot}`}>
-                  {manque > 0 ? `Il manque ${manque}` : "Acheter"}
-                </button>
-              )}
-            </WordCard>
-          );
-        })}
+        {donnees?.ventes.map((vente) => <Annonce key={vente.id} vente={vente} onAcheter={acheter} />)}
       </div>
       <Pages pagination={donnees?.pagination} onChange={(page) => changer({ page })} />
     </>

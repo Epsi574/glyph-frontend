@@ -11,7 +11,7 @@
 ## La mise en ligne
 
 - `vercel.json` règle tout. À chaque envoi sur GitHub, Vercel installe, lance `serveur/preparer.mjs`, puis construit le site.
-- `serveur/preparer.mjs` crée les tables manquantes et charge les mots si la base est vide. **Une préversion partage la base du vrai site : elle peut la remplir quand elle est vide, jamais la modifier.** Une migration n'arrive donc en ligne qu'à la fusion.
+- `serveur/preparer.mjs` crée les tables manquantes et charge les mots si la base est vide. **Une préversion partage la base du vrai site : elle peut la remplir quand elle est vide, jamais la modifier.** Une migration n'arrive donc en ligne qu'à la fusion : une nouvelle table s'essaie dans la démo de la préversion, pas dans son jeu en ligne.
 - Sans base, le site n'a que la démo, et `/api` répond 503.
 - Le site ne propose « Jouer en ligne » que si `DATABASE_URL` existe à la construction (`vite.config.js`). Seul ce oui ou non arrive dans la page.
 - La ligne `includeFiles` de `vercel.json` embarque un fichier `.wasm` de Prisma. Sans elle, tout marche en local et le serveur répond 500 une fois en ligne.

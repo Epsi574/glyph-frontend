@@ -53,6 +53,7 @@ export function AccueilPage() {
         <div><h3>Ouvre un pack</h3><p className="doux">Trois mots offerts chaque jour. La chance de tomber sur un mot prisé monte à chaque carte.</p></div>
         <div><h3>Fais tourner le marché</h3><p className="doux">Un mot est déjà pris ? Il faut l'acheter à son propriétaire. Un mot de trop ? Mets-le en vente.</p></div>
         <div><h3>Apprends les prix</h3><p className="doux">Dans un duel, tu devines lequel de deux mots revient le plus dans les livres. Une bonne réponse rapporte des pièces.</p></div>
+        <div><h3>Complète des collections</h3><p className="doux">Des animaux, des fleurs, un mot pour chaque lettre. Chaque palier rapporte des pièces. <Link to="/inventaire/collections">Voir les collections</Link></p></div>
       </section>
     </main>
   );

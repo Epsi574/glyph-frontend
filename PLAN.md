@@ -15,10 +15,11 @@ Glyph a été repris presque entièrement le 24 décembre 2026. La nouvelle vers
 | 5. Base et comptes sur Neon, serveur sur Vercel | Faite sur la préversion |
 | 6. README et images | Faite |
 | 7. Mise en ligne sur le site public | En attente de l'essai et de l'accord de Pierre |
+| 9. Collections à compléter | Codées, attendent l'essai et l'accord de Pierre |
 
 ## En cours
 
-Rien dans le code. La suite dépend de l'essai de Pierre.
+Les collections à compléter, sur la branche `claude/project-thread-znk12t`. À la fusion, la table `recompenses` se crée toute seule. Avant, elles ne marchent que dans la démo.
 
 ## À essayer par Pierre
 

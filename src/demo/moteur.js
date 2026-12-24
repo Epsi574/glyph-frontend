@@ -8,6 +8,7 @@ import { ErreurJeu } from "../../regles/erreur.js";
 import { classer } from "../../regles/rarete.js";
 import { PACKS, composerPack, jourDe, packOffert, statutPack, vitrineBoutique } from "../../regles/packs.js";
 import { lirePrix, verifierAchat } from "../../regles/marche.js";
+import { COLLECTIONS, annoncesUtiles, detailler, resumer, trouverCollection, verifierPalier } from "../../regles/collections.js";
 import { DUELS_PAR_JOUR, GAIN_DUEL, composerDuel, gagnantDuel, motsDeDuel } from "../../regles/duel.js";
 
 const VERSION = 1;
@@ -55,6 +56,7 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
       inscription: maintenant,
       dernierPack: null,
       duel: { jour: null, joues: 0, gagnes: 0, enCours: null },
+      recompenses: {}, // paliers touchés, par collection
       possessions: {}, // identifiant du mot : [propriétaire, date]
       ventes: [],
       prochaineVente: 1,
@@ -230,6 +232,18 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
     return { gagne, gagnant: gagnant.id, mots: paire, monnaie: partie.monnaie, joues: partie.duel.joues, gagnes: partie.duel.gagnes };
   }
 
+  // Une partie commencée avant les collections n'a pas encore de récompenses.
+  const touches = (id) => partie.recompenses?.[id] || [];
+
+  function toucherPalier(id, objectif) {
+    const c = trouverCollection(id);
+    const palier = verifierPalier(c, collection(MOI), objectif);
+    if (touches(id).includes(palier.objectif)) throw new ErreurJeu("Tu as déjà touché ces pièces", 409);
+    partie.recompenses = { ...partie.recompenses, [id]: [...touches(id), palier.objectif] };
+    partie.monnaie += palier.gain;
+    return { succes: true, gain: palier.gain, monnaie: partie.monnaie };
+  }
+
   function profil(pseudo) {
     const qui = pseudo === "toi" ? MOI : pseudo;
     if (qui !== MOI && !AUTRES.includes(qui)) throw new ErreurJeu("Joueur introuvable", 404);
@@ -279,6 +293,17 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
       const { tranche, pagination } = paginer(tries, params, 50);
       return { mots: tranche, pagination, stats: { totalInventaire: tout.length, ...statistiques(tout) } };
     },
+    "GET /api/collections": () => {
+      const miens = collection(MOI);
+      return { collections: COLLECTIONS.map((c) => resumer(c, miens, touches(c.id))) };
+    },
+    "GET /api/collections/:id": ({ id }) => {
+      const c = trouverCollection(id);
+      const miens = collection(MOI);
+      const annonces = partie.ventes.filter((v) => v.vendeur !== MOI).map(decrireVente);
+      return { ...detailler(c, miens, touches(id)), annonces: annoncesUtiles(c, miens, annonces) };
+    },
+    "POST /api/collections/:id/toucher": ({ id }, _, corps) => toucherPalier(id, corps?.objectif),
     "GET /api/marche": (_, params) => {
       const tries = filtrer(partie.ventes, params, (v) => parId.get(v.motId)).sort(TRIS_MARCHE[params.get("tri")] || TRIS_MARCHE.recent);
       const { tranche, pagination } = paginer(tries, params, 30);
