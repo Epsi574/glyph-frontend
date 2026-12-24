@@ -5,11 +5,14 @@
 generator client {
   provider   = "prisma-client-js"
   engineType = "client"
+  output     = "../genere"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Neon donne deux adresses : la première partage les connexions, la seconde, directe, sert à créer les tables.
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model Mot {
@@ -30,10 +33,14 @@ model Mot {
   @@map("mots")
 }
 
+// Un joueur est aussi un compte : son pseudo et son mail servent à le reconnaître.
 model Joueur {
   id              String    @id
   pseudo          String    @unique
   email           String    @unique
+  mailVerifie     Boolean   @default(false)
+  image           String?
+  modifieLe       DateTime  @default(now()) @updatedAt
   monnaie         Int       @default(150)
   dernierPack     DateTime?
   dateInscription DateTime  @default(now())
@@ -49,6 +56,8 @@ model Joueur {
   annonces   Vente[]
   achats     Transaction[] @relation("Acheteur")
   ventes     Transaction[] @relation("Vendeur")
+  sessions   Session[]
+  acces      Acces[]
 
   @@map("joueurs")
 }
@@ -93,4 +102,67 @@ model Transaction {
   vendeur  Joueur @relation("Vendeur", fields: [vendeurId], references: [id], onDelete: Cascade)
 
   @@map("transactions")
+}
+
+// ── Comptes, gérés par Better Auth. Ses noms de champs restent en anglais. ──
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  joueur Joueur @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// Une façon de se connecter. Pour l'instant une seule par joueur : le mot de passe, haché.
+model Acces {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  joueur Joueur @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("acces")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+// Compte les essais de connexion par adresse, pour bloquer ceux qui devinent des mots de passe.
+model Essais {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("essais")
 }

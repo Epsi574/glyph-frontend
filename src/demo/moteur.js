@@ -265,7 +265,7 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
   };
 
   const routes = {
-    "GET /api/auth/me": () => ({ joueur: moi() }),
+    "GET /api/moi": () => ({ joueur: moi() }),
     "GET /api/pack/status": () => ({ ...statutPack(partie.dernierPack, new Date(maintenant())), monnaie: partie.monnaie }),
     "GET /api/pack/boutique": () => ({ packs: vitrineBoutique(), monnaie: partie.monnaie }),
     "POST /api/pack/ouvrir": () => ouvrir("quotidien"),

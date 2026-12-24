@@ -4,6 +4,7 @@ import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { creerApp } from "../app.mjs";
+import { creerComptes } from "../comptes.mjs";
 import { creerPrisma } from "../prisma.mjs";
 import { importer } from "../importer.mjs";
 
@@ -12,21 +13,23 @@ const options = { skip: !url && "DATABASE_URL_TEST n'est pas défini" };
 
 let prisma, serveur, adresse;
 
-const comptes = {
-  identifier: async (jeton) => ({ id: jeton }),
-  inscrire: async (email) => ({ utilisateur: { id: email.split("@")[0] }, session: null }),
-};
+// Chaque joueur garde son cookie, comme dans un navigateur.
+const cookies = {};
+const ids = {};
 
-async function appeler(joueur, methode, chemin, corps) {
+async function appeler(joueur, methode, chemin, corps, entetes) {
   const r = await fetch(adresse + chemin, {
     method: methode,
-    headers: { "Content-Type": "application/json", ...(joueur && { Authorization: `Bearer ${joueur}` }) },
+    headers: { "Content-Type": "application/json", Origin: adresse, ...(cookies[joueur] && { Cookie: cookies[joueur] }), ...entetes },
     body: corps && JSON.stringify(corps),
   });
-  return { statut: r.status, ...(await r.json()) };
+  const recus = r.headers.getSetCookie();
+  if (joueur && recus.length) cookies[joueur] = recus.map((c) => c.split(";")[0]).join("; ");
+  return { statut: r.status, recus, ...(await r.json()) };
 }
+const inscrire = (nom, plus) => appeler(nom, "POST", "/api/auth/sign-up/email", { email: `${nom}@test.fr`, password: "motdepasse", name: nom, ...plus });
 const enMemeTemps = (n, action) => Promise.all(Array.from({ length: n }, (_, i) => action(i)));
-const monnaie = async (id) => (await prisma.joueur.findUniqueOrThrow({ where: { id } })).monnaie;
+const monnaie = async (nom) => (await prisma.joueur.findUniqueOrThrow({ where: { id: ids[nom] } })).monnaie;
 
 before(async () => {
   if (!url) return;
@@ -40,6 +43,7 @@ before(async () => {
     }
   }
   await importer(prisma);
+  const comptes = creerComptes({ prisma, secret: "un secret réservé aux tests, assez long", hotes: ["127.0.0.1:*"] });
   serveur = creerApp({ prisma, comptes }).listen(0);
   adresse = `http://127.0.0.1:${serveur.address().port}`;
 });
@@ -52,10 +56,56 @@ after(async () => {
 beforeEach(async () => {
   if (!url) return;
   await prisma.joueur.deleteMany();
+  await prisma.essais.deleteMany();
   for (const nom of ["ana", "bob", "cleo"]) {
-    const r = await appeler(null, "POST", "/api/auth/register", { email: `${nom}@test.fr`, password: "motdepasse", pseudo: nom });
-    assert.equal(r.statut, 201);
+    delete cookies[nom];
+    const r = await inscrire(nom);
+    assert.equal(r.statut, 200);
+    ids[nom] = r.user.id;
+    await prisma.essais.deleteMany();
   }
+});
+
+test("un compte : inscription, déconnexion, connexion", options, async () => {
+  const { joueur } = await appeler("ana", "GET", "/api/moi");
+  assert.deepEqual([joueur.pseudo, joueur.monnaie], ["ana", 150]);
+  assert.equal((await appeler("ana", "POST", "/api/auth/sign-out", {})).statut, 200);
+  assert.equal((await appeler("ana", "GET", "/api/moi")).joueur, null);
+  assert.equal((await appeler("ana", "GET", "/api/inventaire")).statut, 401);
+
+  const essai = (password) => appeler("ana", "POST", "/api/auth/sign-in/email", { email: "ana@test.fr", password });
+  assert.equal((await essai("mauvais mot de passe")).statut, 401);
+  const bon = await essai("motdepasse");
+  assert.equal(bon.statut, 200);
+  assert.match(bon.recus.join(), /HttpOnly; SameSite=Lax/);
+  assert.equal((await appeler("ana", "GET", "/api/moi")).joueur.pseudo, "ana");
+});
+
+test("une inscription ne choisit que son pseudo, son mail et son mot de passe", options, async () => {
+  assert.equal((await inscrire("dan", { password: "court" })).statut, 400);
+  assert.equal((await inscrire("dan", { name: "da n" })).code, "PSEUDO");
+  assert.equal((await inscrire("dan", { name: "ana" })).statut, 409);
+  assert.equal((await inscrire("dan", { email: "ana@test.fr" })).statut, 422);
+  assert.equal((await inscrire("riche", { monnaie: 99999, id: "riche", mailVerifie: true })).statut, 200);
+  const riche = await prisma.joueur.findUnique({ where: { pseudo: "riche" } });
+  assert.deepEqual([riche.monnaie, riche.mailVerifie], [150, false]);
+  assert.notEqual(riche.id, "riche");
+});
+
+test("trois inscriptions en même temps avec le même pseudo : un seul joueur", options, async () => {
+  const reponses = await enMemeTemps(3, (i) => inscrire("eve", { email: `eve${i}@test.fr` }));
+  assert.equal(reponses.filter((r) => r.statut === 200).length, 1);
+  assert.equal(await prisma.joueur.count({ where: { email: { startsWith: "eve" } } }), 1);
+});
+
+test("deviner un mot de passe est vite bloqué, et un autre site ne peut pas se connecter", options, async () => {
+  const essai = (entetes) => appeler(null, "POST", "/api/auth/sign-in/email", { email: "bob@test.fr", password: "au hasard" }, entetes);
+  const statuts = [];
+  for (let i = 0; i < 7; i++) statuts.push((await essai()).statut);
+  assert.deepEqual(statuts, [401, 401, 401, 401, 401, 429, 429]);
+  await prisma.essais.deleteMany();
+  assert.equal((await essai({ Origin: "https://ailleurs.example", Cookie: cookies.bob })).statut, 403);
+  assert.equal((await appeler("bob", "POST", "/api/auth/update-user", { name: "ana2" })).statut, 404);
 });
 
 test("sans connexion, on peut regarder mais pas jouer", options, async () => {
@@ -66,7 +116,7 @@ test("sans connexion, on peut regarder mais pas jouer", options, async () => {
 test("dix clics en même temps n'ouvrent qu'un seul pack du jour", options, async () => {
   const reponses = await enMemeTemps(10, () => appeler("ana", "POST", "/api/pack/ouvrir"));
   assert.equal(reponses.filter((r) => r.statut === 200).length, 1);
-  assert.equal(await prisma.inventaire.count({ where: { joueurId: "ana" } }), 3);
+  assert.equal(await prisma.inventaire.count({ where: { joueurId: ids.ana } }), 3);
   assert.equal(await monnaie("ana"), 160);
 });
 
@@ -102,7 +152,7 @@ test("répondre dix fois au même duel ne paie qu'une fois", options, async () =
   const vrais = await prisma.mot.findMany({ where: { id: { in: mots.map((m) => m.id) } }, orderBy: { frequence: "desc" } });
   const reponses = await enMemeTemps(10, () => appeler("ana", "POST", "/api/duel", { motId: vrais[0].id }));
   const joues = reponses.filter((r) => r.statut === 200).length;
-  const { duelJoues, duelGagnes } = await prisma.joueur.findUniqueOrThrow({ where: { id: "ana" } });
+  const { duelJoues, duelGagnes } = await prisma.joueur.findUniqueOrThrow({ where: { id: ids.ana } });
   assert.ok(joues >= 1);
   assert.equal(duelJoues, joues);
   assert.equal(await monnaie("ana"), 150 + duelGagnes * 8);

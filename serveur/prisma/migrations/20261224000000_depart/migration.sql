@@ -16,6 +16,9 @@ CREATE TABLE "joueurs" (
     "id" TEXT NOT NULL,
     "pseudo" TEXT NOT NULL,
     "email" TEXT NOT NULL,
+    "mailVerifie" BOOLEAN NOT NULL DEFAULT false,
+    "image" TEXT,
+    "modifieLe" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "monnaie" INTEGER NOT NULL DEFAULT 150,
     "dernierPack" TIMESTAMP(3),
     "dateInscription" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -62,6 +65,61 @@ CREATE TABLE "transactions" (
     CONSTRAINT "transactions_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "sessions" (
+    "id" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "ipAddress" TEXT,
+    "userAgent" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "sessions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "acces" (
+    "id" TEXT NOT NULL,
+    "accountId" TEXT NOT NULL,
+    "providerId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "password" TEXT,
+    "accessToken" TEXT,
+    "refreshToken" TEXT,
+    "idToken" TEXT,
+    "accessTokenExpiresAt" TIMESTAMP(3),
+    "refreshTokenExpiresAt" TIMESTAMP(3),
+    "scope" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "acces_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "verifications" (
+    "id" TEXT NOT NULL,
+    "identifier" TEXT NOT NULL,
+    "value" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "verifications_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "essais" (
+    "id" TEXT NOT NULL,
+    "key" TEXT NOT NULL,
+    "count" INTEGER NOT NULL,
+    "lastRequest" BIGINT NOT NULL,
+
+    CONSTRAINT "essais_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "mots_mot_key" ON "mots"("mot");
 CREATE INDEX "mots_tier_idx" ON "mots"("tier");
@@ -71,6 +129,12 @@ CREATE UNIQUE INDEX "joueurs_email_key" ON "joueurs"("email");
 CREATE INDEX "inventaire_joueurId_idx" ON "inventaire"("joueurId");
 CREATE UNIQUE INDEX "marche_motId_key" ON "marche"("motId");
 CREATE INDEX "marche_vendeurId_idx" ON "marche"("vendeurId");
+CREATE UNIQUE INDEX "sessions_token_key" ON "sessions"("token");
+CREATE INDEX "sessions_userId_idx" ON "sessions"("userId");
+CREATE UNIQUE INDEX "acces_providerId_accountId_key" ON "acces"("providerId", "accountId");
+CREATE INDEX "acces_userId_idx" ON "acces"("userId");
+CREATE INDEX "verifications_identifier_idx" ON "verifications"("identifier");
+CREATE UNIQUE INDEX "essais_key_key" ON "essais"("key");
 
 -- AddForeignKey
 ALTER TABLE "inventaire" ADD CONSTRAINT "inventaire_joueurId_fkey" FOREIGN KEY ("joueurId") REFERENCES "joueurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -80,11 +144,17 @@ ALTER TABLE "marche" ADD CONSTRAINT "marche_motId_fkey" FOREIGN KEY ("motId") RE
 ALTER TABLE "transactions" ADD CONSTRAINT "transactions_motId_fkey" FOREIGN KEY ("motId") REFERENCES "mots"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "transactions" ADD CONSTRAINT "transactions_acheteurId_fkey" FOREIGN KEY ("acheteurId") REFERENCES "joueurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "transactions" ADD CONSTRAINT "transactions_vendeurId_fkey" FOREIGN KEY ("vendeurId") REFERENCES "joueurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "sessions" ADD CONSTRAINT "sessions_userId_fkey" FOREIGN KEY ("userId") REFERENCES "joueurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "acces" ADD CONSTRAINT "acces_userId_fkey" FOREIGN KEY ("userId") REFERENCES "joueurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- Les clés d'API publiques de Supabase ne doivent donner accès à aucune table :
--- tout passe par le serveur Express, qui se connecte en propriétaire.
+-- Seul le serveur lit et écrit, en propriétaire des tables. Si un jour quelqu'un ouvre
+-- un accès public à la base, aucune table n'est lisible sans règle écrite exprès.
 ALTER TABLE "mots" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "joueurs" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "inventaire" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "marche" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "transactions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "sessions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "acces" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "verifications" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "essais" ENABLE ROW LEVEL SECURITY;

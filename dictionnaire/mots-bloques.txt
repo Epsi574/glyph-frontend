@@ -2,6 +2,7 @@
 # Un mot par ligne. Une étoile à la fin bloque aussi tout ce qui commence pareil.
 
 # Insultes
+poufiasse*
 connar*
 connass*
 connerie
@@ -169,6 +170,20 @@ violeur
 # Dans Glyph, un mot s'achète et se vend.
 # On retire ceux qui désignent des gens par leur origine, leur religion,
 # leur orientation ou leur handicap.
+aborigène*
+barbaresque*
+berbère*
+bohémien*
+chleuh*
+fritz
+goy*
+kabyle*
+levantin*
+polaque*
+quarteron*
+sauvageon*
+sauvagesse*
+tsigane*
 juif
 juive
 judéo*

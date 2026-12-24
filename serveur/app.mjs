@@ -1,47 +1,37 @@
 import express from "express";
-import cors from "cors";
 import { ErreurJeu } from "../regles/erreur.js";
 import { creerJeu } from "./jeu.mjs";
 
-// `comptes` sait inscrire quelqu'un et retrouver un utilisateur à partir de son jeton.
-// Le vrai serveur branche Supabase, les tests branchent un remplaçant.
-export function creerApp({ prisma, comptes, origine }) {
+// Ce que le site utilise dans Better Auth. Le reste de ses adresses n'est pas ouvert.
+const COMPTES = ["sign-up/email", "sign-in/email", "sign-out"];
+
+export function creerApp({ prisma, comptes }) {
   const app = express();
   const jeu = creerJeu(prisma);
-  app.use(cors(origine ? { origin: origine } : undefined));
+  app.disable("x-powered-by");
+  for (const chemin of COMPTES) app.post(`/api/auth/${chemin}`, comptes.repondre);
   app.use(express.json({ limit: "10kb" }));
 
-  const repondre = (action) => async (req, res) => res.json(await action(req));
+  const repondre = (action) => async (req, res) => res.json(await action(req, res));
 
-  // Retrouve le joueur derrière la requête, puis lance l'action.
-  const enJoueur = (action) => repondre(async (req) => {
-    const jeton = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
-    const utilisateur = jeton && (await comptes.identifier(jeton));
-    if (!utilisateur) throw new ErreurJeu("Connecte-toi pour jouer", 401);
-    const joueur = await prisma.joueur.findUnique({ where: { id: utilisateur.id } });
-    if (!joueur) throw new ErreurJeu("Ce compte n'a pas de profil de joueur", 404);
+  async function trouverJoueur(req, res) {
+    const utilisateur = await comptes.identifier(req, res);
+    return utilisateur && prisma.joueur.findUnique({ where: { id: utilisateur.id } });
+  }
+
+  // L'action n'est lancée que pour un joueur connecté.
+  const enJoueur = (action) => repondre(async (req, res) => {
+    const joueur = await trouverJoueur(req, res);
+    if (!joueur) throw new ErreurJeu("Connecte-toi pour jouer", 401);
     return action(joueur, req);
   });
 
-  app.post("/api/auth/register", async (req, res) => {
-    const { email, password, pseudo } = req.body || {};
-    if (!email || !password) throw new ErreurJeu("Il faut une adresse mail et un mot de passe");
-    if (password.length < 8) throw new ErreurJeu("Le mot de passe doit faire au moins 8 caractères");
-    if (!/^[a-zA-Z0-9_-]{3,20}$/.test(pseudo || "")) {
-      throw new ErreurJeu("Le pseudo doit faire de 3 à 20 caractères : lettres sans accent, chiffres, tiret et tiret bas");
-    }
-    if (pseudo === "toi" || (await prisma.joueur.findUnique({ where: { pseudo } }))) throw new ErreurJeu("Ce pseudo est déjà pris", 409);
-    const { utilisateur, session } = await comptes.inscrire(email, password);
-    await prisma.joueur.create({ data: { id: utilisateur.id, email, pseudo } });
-    res.status(201).json({
-      succes: true, session,
-      message: session ? "Bienvenue !" : "Compte créé. Ouvre le mail que tu viens de recevoir pour le confirmer.",
-    });
-  });
-
-  app.get("/api/auth/me", enJoueur(({ id, pseudo, email, monnaie, dateInscription, dernierPack }) => ({
-    joueur: { id, pseudo, email, monnaie, dateInscription, dernierPack },
-  })));
+  app.get("/api/moi", repondre(async (req, res) => {
+    const joueur = await trouverJoueur(req, res);
+    if (!joueur) return { joueur: null };
+    const { id, pseudo, email, monnaie, dateInscription, dernierPack } = joueur;
+    return { joueur: { id, pseudo, email, monnaie, dateInscription, dernierPack } };
+  }));
 
   app.get("/api/pack/status", enJoueur((joueur) => jeu.statutPack(joueur)));
   app.get("/api/pack/boutique", enJoueur((joueur) => jeu.boutique(joueur)));

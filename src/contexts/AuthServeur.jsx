@@ -1,140 +1,41 @@
-// Connexion par Supabase, profil de joueur par l'API.
-
-import { useEffect, useState } from "react";
+// En ligne : la session est dans un cookie, et le joueur vient du serveur.
+import { useCallback, useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
-import { supabase } from "../lib/supabase";
-import { api, ApiError } from "../lib/api";
-
+import { api } from "../lib/api";
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
   const [joueur, setJoueur] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Charger le profil joueur depuis notre backend
-  async function chargerProfil() {
-    try {
-      const data = await api.get("/api/auth/me");
-      setJoueur(data.joueur);
-    } catch (err) {
-      console.error("Erreur chargement profil :", err);
-      setJoueur(null);
-    }
-  }
-
-  // Au montage, on vérifie s'il y a une session existante
-  useEffect(() => {
-    let mounted = true;
-
-    async function init() {
-      const { data: { session } } = await supabase.auth.getSession();
-
-      if (mounted) {
-        if (session?.user) {
-          setUser(session.user);
-          await chargerProfil();
-        }
-        setLoading(false);
-      }
-    }
-
-    init();
-
-    // Écouter les changements d'auth (login, logout, refresh token)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (!mounted) return;
-
-        setUser(session?.user || null);
-        if (session?.user) {
-          await chargerProfil();
-        } else {
-          setJoueur(null);
-        }
-      }
-    );
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
+  const refreshJoueur = useCallback(async () => {
+    setJoueur((await api.get("/api/moi")).joueur);
   }, []);
 
-  // ── Inscription ──
-  async function register(email, password, pseudo) {
-  try {
-    const data = await api.post("/api/auth/register", { email, password, pseudo });
-    if (data.session) {
-      const { error } = await supabase.auth.setSession({
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-      });
-      if (error) throw error;
-    }
+  useEffect(() => {
+    refreshJoueur().catch(console.error).finally(() => setLoading(false));
+  }, [refreshJoueur]);
 
-    return { success: true, message: data.message, connecte: !!data.session };
-  } catch (err) {
-    if (err instanceof ApiError) {
-      return { success: false, error: err.message, detail: err.data?.detail };
-    }
-    return { success: false, error: err.message };
-  }
-}
-
-  // ── Connexion ──
-  async function login(email, password) {
+  async function entrer(chemin, corps) {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) {
-        return { success: false, error: traduireErreurSupabase(error.message) };
-      }
-
-      // Le onAuthStateChange se chargera de mettre à jour user + charger le profil
+      await api.post(chemin, corps);
+      await refreshJoueur();
       return { success: true };
-    } catch (err) {
-      return { success: false, error: err.message };
+    } catch (erreur) {
+      return { success: false, error: erreur.message };
     }
   }
 
-  // ── Déconnexion ──
-  async function logout() {
-    await supabase.auth.signOut();
-    setUser(null);
-    setJoueur(null);
-  }
-
-  // ── Rafraîchir le profil (après un pack, un achat, etc.) ──
-  async function refreshJoueur() {
-    if (user) {
-      await chargerProfil();
-    }
-  }
-
-  const value = {
-    user,
+  const valeur = {
     joueur,
     loading,
-    login,
-    register,
-    logout,
     refreshJoueur,
-    isAuthenticated: !!user,
+    isAuthenticated: !!joueur,
+    login: (email, password) => entrer("/api/auth/sign-in/email", { email, password }),
+    register: (email, password, pseudo) => entrer("/api/auth/sign-up/email", { email, password, name: pseudo }),
+    async logout() {
+      await api.post("/api/auth/sign-out", {});
+      setJoueur(null);
+    },
   };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-
-// Traduction des messages d'erreur Supabase anglais en français
-function traduireErreurSupabase(msg) {
-  const traductions = {
-    "Invalid login credentials": "Email ou mot de passe incorrect",
-    "Email not confirmed": "Tu dois confirmer ton email avant de te connecter",
-    "User already registered": "Cet email est déjà utilisé",
-  };
-  return traductions[msg] || msg;
+  return <AuthContext.Provider value={valeur}>{children}</AuthContext.Provider>;
 }

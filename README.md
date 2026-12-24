@@ -4,7 +4,7 @@
 
 Un jeu de cartes à collectionner où les cartes sont des mots français. Chaque mot n'existe qu'en un seul exemplaire. Plus il est courant dans les livres, plus il vaut cher.
 
-**[Jouer à la démo](https://glyph-frontend-beta.vercel.app)**, sans compte ni installation.
+**[Jouer](https://glyph-frontend-beta.vercel.app)**, tout de suite dans la démo, ou en ligne avec un compte.
 
 ![Un pack ouvert : plumule, mot oublié, guéridon, recherché, et plaisir, prisé](docs/images/capture.png)
 
@@ -24,11 +24,14 @@ Chaque carte porte une lettrine : l'initiale du mot, remplie d'une mosaïque cal
 ```text
 regles/          les règles, sans aucune dépendance
   ├── src/demo/  la démo : la partie tient dans le navigateur
-  └── serveur/   le vrai jeu : Express, Prisma, PostgreSQL, Supabase Auth
+  └── serveur/   le jeu en ligne : Express, Prisma, PostgreSQL chez Neon
 src/             le site, en React
+api/             la porte d'entrée du serveur sur Vercel
 ```
 
 Le site appelle toujours les mêmes adresses, sans savoir qui répond. La démo et le serveur partagent les mêmes règles, donc une règle ne s'écrit et ne se teste qu'une fois.
+
+Le site et le serveur sont à la même adresse, et les comptes sont dans la base du jeu, avec [Better Auth](https://better-auth.com). La connexion tient dans un cookie que le code de la page ne peut pas lire.
 
 ## Ce qui m'a donné du mal
 
@@ -49,19 +52,20 @@ npm test
 ```
 
 <details>
-<summary>Lancer le vrai serveur</summary>
+<summary>Jouer en ligne depuis son ordinateur</summary>
 
-Il faut une base PostgreSQL et un projet Supabase pour les comptes.
+Il faut une base PostgreSQL, par exemple un projet gratuit chez [Neon](https://neon.com).
 
 ```bash
-cp .env.example .env                 # le site parle au serveur
+cp .env.example .env                 # le site propose le jeu en ligne
 cd serveur
 npm install
-cp .env.example .env                 # puis remplir les valeurs
-npm run tables                       # crée les tables
-npm run import                       # charge les mots
+cp .env.example .env                 # puis remplir les adresses de la base
+npm run preparer                     # crée les tables, charge les mots
 npm run dev
 ```
+
+Sur Vercel, tout se fait à la construction du site : il suffit d'y relier une base Neon.
 
 </details>
 
@@ -72,7 +76,8 @@ Projet personnel, commencé en avril 2026 et repris en décembre. L'idée et les
 ## Limites connues
 
 - Dans la démo, les autres joueurs sont simulés.
-- Le vrai serveur n'est pas hébergé en ce moment.
+- Le jeu n'envoie pas de mail : un mot de passe perdu ne se retrouve pas.
+- La base s'endort quand personne ne joue. La première page met alors un peu plus de temps à répondre.
 - Les fréquences viennent de livres publiés avant 2000 : « smartphone » n'existe pas dans le jeu.
 
 ## Crédits

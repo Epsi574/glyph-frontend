@@ -7,7 +7,7 @@ export function AuthProvider({ children }) {
   const [joueur, setJoueur] = useState(null);
 
   const refreshJoueur = useCallback(async () => {
-    setJoueur((await api.get("/api/auth/me")).joueur);
+    setJoueur((await api.get("/api/moi")).joueur);
   }, []);
 
   useEffect(() => { refreshJoueur(); }, [refreshJoueur]);

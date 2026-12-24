@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { Logo } from "../components/Logo";
+import { revenirALaDemo } from "../lib/mode";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -29,6 +30,7 @@ export function LoginPage() {
         <button className="bouton" disabled={envoi}>Se connecter</button>
       </form>
       <p>Pas encore de compte ? <Link to="/register">En créer un</Link></p>
+      <p><button className="lien-texte" onClick={revenirALaDemo}>Jouer à la démo, sans compte</button></p>
     </main>
   );
 }

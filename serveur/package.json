@@ -8,14 +8,14 @@
     "start": "node index.mjs",
     "tables": "prisma migrate deploy",
     "import": "node importer.mjs",
+    "preparer": "node preparer.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
     "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^6.19.0",
     "@prisma/client": "^6.19.0",
-    "@supabase/supabase-js": "^2.49.0",
-    "cors": "^2.8.5",
+    "better-auth": "^1.7.32",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
     "prisma": "^6.19.0"

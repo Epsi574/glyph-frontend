@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
-import { DEMO } from "../lib/mode";
+import { DEMO, EN_LIGNE } from "../lib/mode";
 import { Logo } from "./Logo";
 import { pieces } from "./WordCard";
 
@@ -73,11 +73,12 @@ function BarreDemo({ annoncer }) {
   }
 
   return (
-    <div className="demo">
+    <div className={EN_LIGNE ? "demo demo-enligne" : "demo"}>
       <div className="demo-dedans">
         <p>Démo<span> sans compte. Les autres joueurs sont simulés, ta partie reste dans ce navigateur.</span></p>
         <button onClick={() => agir("lendemain", "Un jour a passé. Un nouveau pack t'attend.")}>Passer au lendemain</button>
         <button onClick={() => agir("recommencer", "Nouvelle partie.")}>Recommencer</button>
+        {EN_LIGNE && <a href="/register">Jouer en ligne</a>}
       </div>
     </div>
   );

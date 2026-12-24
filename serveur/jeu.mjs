@@ -4,7 +4,7 @@
 // décider ensuite : on écrit avec la condition dans la requête (« retire 100 pièces s'il en a
 // au moins 100 ») et on regarde si une ligne a vraiment changé.
 
-import { Prisma } from "@prisma/client";
+import { Prisma } from "./genere/index.js";
 import { ErreurJeu } from "../regles/erreur.js";
 import { composerPack, jourDe, packOffert, PACKS, statutPack, vitrineBoutique } from "../regles/packs.js";
 import { lirePrix, verifierAchat } from "../regles/marche.js";
