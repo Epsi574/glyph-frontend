@@ -58,6 +58,7 @@ model Joueur {
   ventes     Transaction[] @relation("Vendeur")
   sessions   Session[]
   acces      Acces[]
+  recompenses Recompense[]
 
   @@map("joueurs")
 }
@@ -102,6 +103,19 @@ model Transaction {
   vendeur  Joueur @relation("Vendeur", fields: [vendeurId], references: [id], onDelete: Cascade)
 
   @@map("transactions")
+}
+
+// Un palier de collection dont le joueur a reçu les pièces. Les collections sont dans regles/collections.js.
+model Recompense {
+  joueurId   String
+  collection String
+  objectif   Int
+  date       DateTime @default(now())
+
+  joueur Joueur @relation(fields: [joueurId], references: [id], onDelete: Cascade)
+
+  @@id([joueurId, collection, objectif])
+  @@map("recompenses")
 }
 
 // ── Comptes, gérés par Better Auth. Ses noms de champs restent en anglais. ──

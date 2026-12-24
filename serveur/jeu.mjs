@@ -8,6 +8,7 @@ import { Prisma } from "./genere/index.js";
 import { ErreurJeu } from "../regles/erreur.js";
 import { composerPack, jourDe, packOffert, PACKS, statutPack, vitrineBoutique } from "../regles/packs.js";
 import { lirePrix, verifierAchat } from "../regles/marche.js";
+import { annoncesUtiles, COLLECTIONS, detailler, resumer, trouverCollection, verifierPalier } from "../regles/collections.js";
 import { composerDuel, DUELS_PAR_JOUR, GAIN_DUEL, gagnantDuel, motsDeDuel } from "../regles/duel.js";
 
 const entier = (valeur, defaut, max = Infinity) => Math.min(max, Math.max(1, parseInt(valeur) || defaut));
@@ -179,6 +180,44 @@ export function creerJeu(prisma) {
     });
   }
 
+  // ---------------------------------------------------------------- collections à compléter
+
+  const motsDe = async (client, joueurId) =>
+    (await client.inventaire.findMany({ where: { joueurId }, select: { mot: true } })).map((p) => p.mot);
+
+  async function collections(joueur) {
+    const [mots, touches] = await Promise.all([
+      motsDe(prisma, joueur.id),
+      prisma.recompense.findMany({ where: { joueurId: joueur.id } }),
+    ]);
+    const objectifs = (c) => touches.filter((t) => t.collection === c.id).map((t) => t.objectif);
+    return { collections: COLLECTIONS.map((c) => resumer(c, mots, objectifs(c))) };
+  }
+
+  async function collection(joueur, id) {
+    const c = trouverCollection(id);
+    const [mots, touches, ventes] = await Promise.all([
+      motsDe(prisma, joueur.id),
+      prisma.recompense.findMany({ where: { joueurId: joueur.id, collection: c.id } }),
+      prisma.vente.findMany({ where: { vendeurId: { not: joueur.id } }, orderBy: { date: "desc" }, take: 1000, include: avecDetails }),
+    ]);
+    return { ...detailler(c, mots, touches.map((t) => t.objectif)), annonces: annoncesUtiles(c, mots, ventes).map(annonce) };
+  }
+
+  async function toucherPalier(joueur, id, objectif) {
+    const c = trouverCollection(id);
+    return prisma.$transaction(async (tx) => {
+      const palier = verifierPalier(c, await motsDe(tx, joueur.id), objectif);
+      // La clé de la table n'accepte qu'une ligne par palier : un deuxième clic n'ajoute rien.
+      const { count } = await tx.recompense.createMany({
+        data: [{ joueurId: joueur.id, collection: c.id, objectif: palier.objectif }], skipDuplicates: true,
+      });
+      if (count === 0) throw new ErreurJeu("Tu as déjà touché ces pièces", 409);
+      const { monnaie } = await tx.joueur.update({ where: { id: joueur.id }, data: { monnaie: { increment: palier.gain } } });
+      return { succes: true, gain: palier.gain, monnaie };
+    });
+  }
+
   // ---------------------------------------------------------------- duels
 
   async function etatDuel(joueurId) {
@@ -266,7 +305,7 @@ export function creerJeu(prisma) {
   }
 
   return {
-    ouvrirPack, inventaire, marche, mesVentes, vendre, acheter, annuler, etatDuel, repondreDuel, rechercher, profil,
+    ouvrirPack, inventaire, marche, mesVentes, vendre, acheter, annuler, collections, collection, toucherPalier, etatDuel, repondreDuel, rechercher, profil,
     statutPack: (joueur) => ({ ...statutPack(joueur.dernierPack), monnaie: joueur.monnaie }),
     boutique: (joueur) => ({ packs: vitrineBoutique(), monnaie: joueur.monnaie }),
   };

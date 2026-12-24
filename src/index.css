@@ -168,12 +168,33 @@ button.carte:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(1
 .lien-invitation { overflow-wrap: anywhere; }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* Collections à compléter */
+.collections { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 18px; }
+.collection { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; align-items: center; padding: 16px; border: 1.5px solid var(--encre); border-radius: 16px; background: var(--surface); text-decoration: none; transition: transform 0.15s; }
+.collection:hover { transform: translateY(-2px); }
+.collection-texte { display: flex; flex-direction: column; gap: 7px; font-size: 15px; }
+.a-toucher { color: var(--sceau-fonce); }
+.avancee { position: relative; height: 12px; border: 1.5px solid var(--encre); border-radius: 6px; overflow: hidden; background: var(--papier); }
+.avancee i { display: block; height: 100%; background: var(--sceau); transition: width 0.4s; }
+.avancee b { position: absolute; top: 0; bottom: 0; width: 1.5px; background: var(--encre); }
+.paliers { display: flex; flex-direction: column; gap: 14px; max-width: 620px; }
+.paliers p strong { font: 500 34px/1 var(--serif); }
+.paliers ul { margin: 0; padding: 0; list-style: none; }
+.paliers li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--trait); }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tuile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1.5px solid var(--encre); border-radius: 12px; background: var(--fond); color: var(--sur-fond); overflow-wrap: anywhere; }
+.tuile strong { font: 600 28px/1 var(--serif); }
+.tuile-vide { border: 1.5px dashed var(--trait); background: none; color: var(--encre-douce); }
+.pour-collections { margin: 0; padding: 0; list-style: none; text-align: center; line-height: 2; }
+.tous-les-mots summary { min-height: 44px; display: list-item; align-content: center; font-weight: 600; cursor: pointer; }
+.tous-les-mots p { max-width: 75ch; }
+
 /* Listes, filtres, tableaux */
 .filtres { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .filtres .champ[type="search"] { flex: 1 1 220px; min-width: 0; }
 .choix { display: flex; flex-wrap: wrap; gap: 8px; }
-.choix button { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--trait); border-radius: 10px; background: var(--surface); font-weight: 500; cursor: pointer; }
-.choix button[aria-pressed="true"], .choix button[aria-selected="true"] { background: var(--encre); color: var(--papier); border-color: var(--encre); }
+.choix button, .choix a { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--trait); border-radius: 10px; background: var(--surface); font-weight: 500; text-decoration: none; cursor: pointer; }
+.choix a[aria-current="page"], .choix button[aria-pressed="true"], .choix button[aria-selected="true"] { background: var(--encre); color: var(--papier); border-color: var(--encre); }
 .carte-prix { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--trait); }
 .carte-prix strong { font: 600 22px/1.1 var(--serif); }
 .affaire { font-size: 13px; font-weight: 600; color: var(--matcha-fonce); }
@@ -240,6 +261,8 @@ button.carte:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(1
   .case { width: 24px; height: 28px; border-radius: 6px; font-size: 14px; }
   .vendre { grid-template-columns: minmax(0, 1fr); padding: 18px; }
   .vendre > .carte { max-width: 210px; }
+  .collection { grid-template-columns: 68px minmax(0, 1fr); gap: 14px; padding: 14px; }
+  .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .resultat { grid-template-columns: 68px minmax(0, 1fr); gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {

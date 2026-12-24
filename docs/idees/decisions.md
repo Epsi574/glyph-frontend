@@ -8,6 +8,7 @@ Ce qui est décidé, et pourquoi. Ne pas revenir dessus sans lui demander. Un no
 - **Le défi du projet** (24 décembre) : créer de la rareté, et rendre amusant un univers strict et littéraire. Tout ajout se juge là-dessus.
 - **Chaque mot est unique** (avril) : si un joueur a « libellule », personne d'autre ne l'a.
 - **Trois cartes par pack, avec un suspense sur la dernière** (avril) : elle tremble avant de se retourner, plus longtemps si le mot est prisé.
+- **Des collections à compléter** (24 décembre) : choisies par Pierre parmi les suites proposées par Claude, avec le défi du jour et le classement entre amis.
 - **Champ libre à Claude pour la reprise** (24 décembre). Les choix qu'il a faits sont listés dans `a-faire.md` jusqu'à ce que Pierre les valide.
 
 ## La présentation

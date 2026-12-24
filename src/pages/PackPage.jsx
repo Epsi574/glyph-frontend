@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
+import { PourCollections } from "../components/Collections";
 import { Retourner } from "../components/Retourner";
 
 export function PackPage() {
@@ -58,6 +59,7 @@ export function PackPage() {
           <span className="chiffre"><strong>{joueur.monnaie}</strong>pièces en poche</span>
         </div>
       )}
+      {fini && <PourCollections cartes={resultat.pack} />}
       {fini && (
         <div className="rangee centre fondu">
           <Link to="/inventaire" className="bouton">Voir ma collection</Link>

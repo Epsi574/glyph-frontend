@@ -12,6 +12,8 @@ import { AmisPage } from "./pages/AmisPage";
 import { DefiPage } from "./pages/DefiPage";
 import { DuelPage } from "./pages/DuelPage";
 import { InventairePage } from "./pages/InventairePage";
+import { CollectionsPage } from "./pages/CollectionsPage";
+import { CollectionPage } from "./pages/CollectionPage";
 import { MarchePage } from "./pages/MarchePage";
 import { VendrePage } from "./pages/VendrePage";
 import { BoutiquePage } from "./pages/BoutiquePage";
@@ -42,6 +44,8 @@ export default function App({ AuthProvider }) {
             <Route path="/pack" element={<PackPage />} />
             <Route path="/duel" element={<DuelPage />} />
             <Route path="/inventaire" element={<InventairePage />} />
+            <Route path="/inventaire/collections" element={<CollectionsPage />} />
+            <Route path="/inventaire/collections/:id" element={<CollectionPage />} />
             <Route path="/marche" element={<MarchePage />} />
             <Route path="/vendre" element={<VendrePage />} />
             <Route path="/boutique" element={<BoutiquePage />} />
