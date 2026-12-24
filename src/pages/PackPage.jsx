@@ -1,280 +1,69 @@
-// =============================================================
-// Page Pack — ouverture du pack quotidien
-// =============================================================
-// Flow :
-//   1. Bouton "Ouvrir le pack" (ou message "déjà ouvert")
-//   2. Clic → appel API → les 3 cartes apparaissent FACE CACHÉE
-//   3. Le joueur clique sur chaque carte pour la retourner (gauche → droite)
-//   4. Animation flip 3D avec suspense croissant
-//   5. Résumé final avec total des mots obtenus
-// =============================================================
-
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
-import { WordCard } from "../components/WordCard";
-import "./PackPage.css";
-
-const SLOT_NAMES = {
-  quotidien: "Le quotidien",
-  decouverte: "La découverte",
-  privilege: "Le privilège",
-};
+import { Retourner } from "../components/Retourner";
 
 export function PackPage() {
   const { joueur, refreshJoueur } = useAuth();
-  const navigate = useNavigate();
+  const [statut, setStatut] = useState(null);
+  const [resultat, setResultat] = useState(null);
+  const [fini, setFini] = useState(false);
+  const [erreur, setErreur] = useState(null);
 
-  const [status, setStatus] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [opening, setOpening] = useState(false);
-
-  // Pack data
-  const [pack, setPack] = useState(null);           // les 3 cartes reçues de l'API
-  const [revealedCards, setRevealedCards] = useState([false, false, false]);
-  const [currentCard, setCurrentCard] = useState(0); // prochaine carte à révéler
-  const [allRevealed, setAllRevealed] = useState(false);
-  const [suspenseActive, setSuspenseActive] = useState(false);
-
-  const [error, setError] = useState(null);
-  const [monnaieGagnee, setMonnaieGagnee] = useState(0);
-
-  // Charger le statut au montage
   useEffect(() => {
-    checkStatus();
+    api.get("/api/pack/status").then(setStatut).catch((e) => setErreur(e.message));
   }, []);
 
-  async function checkStatus() {
+  async function ouvrir() {
     try {
-      const data = await api.get("/api/pack/status");
-      setStatus(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      setResultat(await api.post("/api/pack/ouvrir"));
+    } catch (e) {
+      setErreur(e.message);
     }
   }
 
-  // Ouvrir le pack
-  async function handleOpen() {
-    setOpening(true);
-    setError(null);
-
-    try {
-      const data = await api.post("/api/pack/ouvrir");
-      setPack(data.pack);
-      setMonnaieGagnee(data.bonusMonnaie);
-      setRevealedCards([false, false, false]);
-      setCurrentCard(0);
-      setAllRevealed(false);
-      setSuspenseActive(false);
-
-      // Rafraîchir le joueur (monnaie mise à jour)
-      await refreshJoueur();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setOpening(false);
-    }
-  }
-
-  // Révéler une carte
-  function revealCard(index) {
-    // On ne peut révéler que la carte courante (de gauche à droite)
-    if (index !== currentCard) return;
-    if (revealedCards[index]) return;
-    if (suspenseActive) return;
-
-    // Slot 3 (index 2) : suspense plus long si tier élevé
-    if (index === 2 && pack[2]?.tier >= 2) {
-      setSuspenseActive(true);
-
-      // Durée du suspense selon le tier
-      const suspenseDuration = pack[2].tier === 3 ? 1800 : 900;
-
-      setTimeout(() => {
-        doReveal(index);
-        setSuspenseActive(false);
-      }, suspenseDuration);
-    } else {
-      doReveal(index);
-    }
-  }
-
-  function doReveal(index) {
-    const newRevealed = [...revealedCards];
-    newRevealed[index] = true;
-    setRevealedCards(newRevealed);
-    setCurrentCard(index + 1);
-
-    // Toutes les cartes sont révélées ?
-    if (newRevealed.every(Boolean)) {
-      setTimeout(() => setAllRevealed(true), 600);
-    }
-  }
-
-  // ── RENDU ──
-
-  if (loading) {
+  if (!resultat) {
     return (
-      <div className="pack-page fade-in">
-        <p className="text-soft">Chargement...</p>
-      </div>
-    );
-  }
-
-  // Le pack n'a pas encore été ouvert → bouton d'ouverture
-  if (!pack) {
-    return (
-      <div className="pack-page fade-in">
-        <div className="pack-header">
+      <main className="page fondu">
+        <div className="entete">
           <h1>Pack du jour</h1>
-          <p className="text-soft" style={{ fontSize: 14, marginTop: 8 }}>
-            Trois mots t'attendent. Retourne-les un par un.
-          </p>
+          {statut && (statut.disponible
+            ? <p>Trois mots t'attendent, face cachée. Retourne-les un par un.</p>
+            : <p>Tu l'as déjà ouvert. Le prochain arrive dans {statut.prochainPack}.</p>)}
         </div>
-
-        <div className="pack-cta">
-          {error && (
-            <div className="pack-error">{error}</div>
-          )}
-
-          {status?.disponible ? (
-            <button
-              className="btn btn-primary btn-large pack-open-btn"
-              onClick={handleOpen}
-              disabled={opening}
-            >
-              {opening ? "Ouverture..." : "Ouvrir le pack"}
-            </button>
-          ) : (
-            <div className="pack-wait card">
-              <h3>Pack déjà ouvert aujourd'hui</h3>
-              <p className="text-soft" style={{ marginTop: 8 }}>
-                Prochain pack dans <strong>{status?.prochainPack}</strong>
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
+        {erreur && <p className="message message-erreur">{erreur}</p>}
+        {statut && (
+          <div className="rangee">
+            {statut.disponible && <button className="bouton" onClick={ouvrir}>Ouvrir le pack</button>}
+            {!statut.disponible && <Link to="/duel" className="bouton">Jouer les duels du jour</Link>}
+            <Link to="/boutique" className="bouton bouton-clair">Acheter un autre pack</Link>
+          </div>
+        )}
+      </main>
     );
   }
 
-  // Le pack est ouvert → afficher les cartes
   return (
-    <div className="pack-page fade-in">
-      <div className="pack-header">
-        <h1>Ton pack du jour</h1>
-        <p className="text-soft" style={{ fontSize: 14, marginTop: 8 }}>
-          {allRevealed
-            ? "Tes mots ont rejoint ta collection !"
-            : `Clique sur la carte ${currentCard + 1} pour la retourner`}
-        </p>
+    <main className="page fondu">
+      <div className="entete" style={{ alignSelf: "center", textAlign: "center" }}>
+        <h1>Pack du jour</h1>
+        <p>{fini ? "Ces trois mots sont à toi, et à personne d'autre." : "Touche la carte entourée pour la retourner."}</p>
       </div>
-
-      {/* Les 3 cartes */}
-      <div className="pack-cards-grid">
-        {pack.map((carte, index) => (
-          <PackCard
-            key={carte.id}
-            carte={carte}
-            index={index}
-            revealed={revealedCards[index]}
-            isNext={index === currentCard && !revealedCards[index]}
-            suspenseActive={suspenseActive && index === 2}
-            onReveal={() => revealCard(index)}
-          />
-        ))}
-      </div>
-
-      {/* Résumé après toutes les cartes révélées */}
-      {allRevealed && (
-        <div className="pack-summary fade-in">
-          <div className="zen-divider">
-            <div className="zen-divider-line"></div>
-            <div className="zen-divider-dot"></div>
-            <div className="zen-divider-line"></div>
-          </div>
-
-          <div className="pack-summary-content">
-            <div className="pack-summary-stats">
-              <div className="pack-summary-stat">
-                <span className="pack-summary-label">Mots obtenus</span>
-                <span className="pack-summary-value">{pack.length}</span>
-              </div>
-              <div className="pack-summary-stat">
-                <span className="pack-summary-label">Pièces gagnées</span>
-                <span className="pack-summary-value pack-summary-green">
-                  +{monnaieGagnee}
-                </span>
-              </div>
-              <div className="pack-summary-stat">
-                <span className="pack-summary-label">Solde total</span>
-                <span className="pack-summary-value">
-                  {joueur?.monnaie}
-                </span>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: "1.5rem", flexWrap: "wrap" }}>
-              <button className="btn btn-primary" onClick={() => navigate("/")}>
-                Retour à l'accueil
-              </button>
-              <button className="btn btn-secondary" onClick={() => navigate("/inventaire")}>
-                Voir mon inventaire
-              </button>
-            </div>
-          </div>
+      <Retourner cartes={resultat.pack} onFini={async () => { setFini(true); await refreshJoueur(); }} />
+      {fini && (
+        <div className="bilan fondu">
+          <span className="chiffre"><strong>{resultat.pack.reduce((s, m) => s + m.cote, 0)}</strong>pièces, au prix de la cote</span>
+          <span className="chiffre"><strong>+ {resultat.bonusMonnaie}</strong>pièces offertes</span>
+          <span className="chiffre"><strong>{joueur.monnaie}</strong>pièces en poche</span>
         </div>
       )}
-    </div>
-  );
-}
-
-// =============================================================
-// Composant PackCard — carte individuelle avec flip 3D
-// =============================================================
-
-function PackCard({ carte, index, revealed, isNext, suspenseActive, onReveal }) {
-  const slotLabel = SLOT_NAMES[carte.slotNom] || `Carte ${index + 1}`;
-
-  return (
-    <div className="pack-card-wrapper">
-      {/* Label du slot au-dessus */}
-      <p className="pack-card-slot-label">{slotLabel}</p>
-
-      {/* Conteneur du flip */}
-      <div
-        className={`pack-card-flip ${revealed ? "flipped" : ""} ${
-          isNext ? "is-next" : ""
-        } ${suspenseActive ? "suspense" : ""}`}
-        onClick={isNext && !suspenseActive ? onReveal : undefined}
-      >
-        {/* Face cachée (dos) */}
-        <div className="pack-card-face pack-card-back">
-          <div className="pack-card-back-inner">
-            <div className="pack-card-back-pattern">
-              <span className="pack-card-back-logo">G</span>
-            </div>
-            {isNext && !suspenseActive && (
-              <p className="pack-card-back-hint">Cliquer pour révéler</p>
-            )}
-            {suspenseActive && (
-              <div className="pack-card-suspense-dots">
-                <span className="suspense-dot"></span>
-                <span className="suspense-dot"></span>
-                <span className="suspense-dot"></span>
-              </div>
-            )}
-          </div>
+      {fini && (
+        <div className="rangee centre fondu">
+          <Link to="/inventaire" className="bouton">Voir ma collection</Link>
+          <Link to="/duel" className="bouton bouton-clair">Jouer les duels du jour</Link>
         </div>
-
-        {/* Face visible (le mot) */}
-        <div className="pack-card-face pack-card-front">
-          <WordCard mot={carte} size="lg" />
-        </div>
-      </div>
-    </div>
+      )}
+    </main>
   );
 }

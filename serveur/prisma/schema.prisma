@@ -1,0 +1,168 @@
+// Un mot appartient à un joueur, ou il est en vente, ou il est libre. Jamais deux à la fois.
+// C'est la base qui le garantit : "motId" est unique dans l'inventaire et dans le marché,
+// et chaque passage de l'un à l'autre se fait dans une seule transaction.
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+  output     = "../genere"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Neon donne deux adresses : la première partage les connexions, la seconde, directe, sert à créer les tables.
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model Mot {
+  id        Int    @id
+  mot       String @unique
+  tier      Int // 1 oublié, 2 recherché, 3 prisé
+  categorie String @default("nom")
+  longueur  Int
+  frequence Float // par million de mots, dans les livres
+  cote      Int // prix de référence, en pièces
+
+  inventaire   Inventaire?
+  vente        Vente?
+  transactions Transaction[]
+
+  @@index([tier])
+  @@index([frequence])
+  @@map("mots")
+}
+
+// Un joueur est aussi un compte : son pseudo et son mail servent à le reconnaître.
+model Joueur {
+  id              String    @id
+  pseudo          String    @unique
+  email           String    @unique
+  mailVerifie     Boolean   @default(false)
+  image           String?
+  modifieLe       DateTime  @default(now()) @updatedAt
+  monnaie         Int       @default(150)
+  dernierPack     DateTime?
+  dateInscription DateTime  @default(now())
+
+  // Les duels du jour
+  duelJour   String?
+  duelJoues  Int     @default(0)
+  duelGagnes Int     @default(0)
+  duelMotA   Int?
+  duelMotB   Int?
+
+  inventaire Inventaire[]
+  annonces   Vente[]
+  achats     Transaction[] @relation("Acheteur")
+  ventes     Transaction[] @relation("Vendeur")
+  sessions   Session[]
+  acces      Acces[]
+
+  @@map("joueurs")
+}
+
+model Inventaire {
+  motId    Int      @id
+  joueurId String
+  obtenuLe DateTime @default(now())
+  slot     Int?
+
+  joueur Joueur @relation(fields: [joueurId], references: [id], onDelete: Cascade)
+  mot    Mot    @relation(fields: [motId], references: [id])
+
+  @@index([joueurId])
+  @@map("inventaire")
+}
+
+model Vente {
+  id        Int      @id @default(autoincrement())
+  motId     Int      @unique
+  vendeurId String
+  prix      Int
+  date      DateTime @default(now())
+
+  vendeur Joueur @relation(fields: [vendeurId], references: [id], onDelete: Cascade)
+  mot     Mot    @relation(fields: [motId], references: [id])
+
+  @@index([vendeurId])
+  @@map("marche")
+}
+
+model Transaction {
+  id         Int      @id @default(autoincrement())
+  motId      Int
+  acheteurId String
+  vendeurId  String
+  prix       Int
+  date       DateTime @default(now())
+
+  mot      Mot    @relation(fields: [motId], references: [id])
+  acheteur Joueur @relation("Acheteur", fields: [acheteurId], references: [id], onDelete: Cascade)
+  vendeur  Joueur @relation("Vendeur", fields: [vendeurId], references: [id], onDelete: Cascade)
+
+  @@map("transactions")
+}
+
+// ── Comptes, gérés par Better Auth. Ses noms de champs restent en anglais. ──
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  joueur Joueur @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// Une façon de se connecter. Pour l'instant une seule par joueur : le mot de passe, haché.
+model Acces {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  joueur Joueur @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("acces")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+// Compte les essais de connexion par adresse, pour bloquer ceux qui devinent des mots de passe.
+model Essais {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("essais")
+}

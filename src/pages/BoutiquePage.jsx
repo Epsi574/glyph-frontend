@@ -1,182 +1,92 @@
-// =============================================================
-// Page Boutique — acheter des packs premium
-// =============================================================
-
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { api } from "../lib/api";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { WordCard } from "../components/WordCard";
-import "./BoutiquePage.css";
-
-const SLOT_NAMES = {
-  quotidien: "Le quotidien",
-  decouverte: "La découverte",
-  privilege: "Le privilège",
-};
+import { api } from "../lib/api";
+import { Retourner } from "../components/Retourner";
+import { pieces } from "../components/WordCard";
 
 export function BoutiquePage() {
   const { joueur, refreshJoueur } = useAuth();
-  const navigate = useNavigate();
-
   const [packs, setPacks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  // Achat en cours
-  const [buying, setBuying] = useState(null);
-  const [result, setResult] = useState(null);
+  const [resultat, setResultat] = useState(null);
+  const [fini, setFini] = useState(false);
+  const [erreur, setErreur] = useState(null);
 
   useEffect(() => {
-    api.get("/api/pack/boutique")
-      .then((data) => setPacks(data.packs))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    api.get("/api/pack/boutique").then((d) => setPacks(d.packs)).catch((e) => setErreur(e.message));
   }, []);
 
-  async function handleBuy(type) {
-    setBuying(type);
-    setError(null);
-    setResult(null);
-
+  async function acheter(type) {
+    setErreur(null);
     try {
-      const data = await api.post(`/api/pack/acheter/${type}`);
-      setResult(data);
-      await refreshJoueur();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBuying(null);
+      setFini(false);
+      setResultat(await api.post(`/api/pack/acheter/${type}`));
+      refreshJoueur();
+    } catch (e) {
+      setErreur(e.message);
     }
   }
 
-  // Affichage du résultat après achat
-  if (result) {
+  if (resultat) {
     return (
-      <div className="boutique-page fade-in">
-        <div className="boutique-result">
-          <h1>Pack ouvert !</h1>
-          <p className="text-soft" style={{ fontSize: 14, margin: "8px 0 2rem" }}>
-            {result.prixPaye} pièces dépensées — solde : {result.monnaie} pièces
-          </p>
-
-          <div className="boutique-result-cards">
-            {result.pack.map((carte) => (
-              <div key={carte.id} className="boutique-result-card-wrapper">
-                <p className="boutique-slot-label">{SLOT_NAMES[carte.slotNom]}</p>
-                <WordCard mot={carte} size="md" />
-              </div>
-            ))}
-          </div>
-
-          <div className="zen-divider">
-            <div className="zen-divider-line"></div>
-            <div className="zen-divider-dot"></div>
-            <div className="zen-divider-line"></div>
-          </div>
-
-          <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-            <button className="btn btn-primary" onClick={() => setResult(null)}>
-              Acheter un autre pack
-            </button>
-            <button className="btn btn-secondary" onClick={() => navigate("/inventaire")}>
-              Voir mon inventaire
-            </button>
-            <button className="btn btn-secondary" onClick={() => navigate("/")}>
-              Retour à l'accueil
-            </button>
-          </div>
+      <main className="page fondu">
+        <div className="entete" style={{ alignSelf: "center", textAlign: "center" }}>
+          <h1>{packs.find((p) => p.type === resultat.packType)?.nom}</h1>
+          <p>{fini ? `Au prix de la cote, il valait ${pieces(resultat.pack.reduce((s, m) => s + m.cote, 0))}.` : "Touche la carte entourée pour la retourner."}</p>
         </div>
-      </div>
+        <Retourner key={resultat.pack[0].id} cartes={resultat.pack} onFini={() => setFini(true)} />
+        {fini && (
+          <div className="rangee centre fondu">
+            <button className="bouton" onClick={() => setResultat(null)}>Retour à la boutique</button>
+            <Link to="/inventaire" className="bouton bouton-clair">Voir ma collection</Link>
+          </div>
+        )}
+      </main>
     );
   }
 
   return (
-    <div className="boutique-page fade-in">
-      <h1>Boutique de packs</h1>
-      <p className="text-soft" style={{ fontSize: 14, margin: "8px 0 2rem" }}>
-        Dépense tes pièces pour obtenir des mots avec de meilleures probabilités.
-      </p>
-
-      {error && <div className="boutique-error">{error}</div>}
-
-      {loading ? (
-        <p className="text-soft text-center">Chargement...</p>
-      ) : (
-        <div className="boutique-grid">
-          {packs.map((pack) => (
-            <PackShopCard
-              key={pack.type}
-              pack={pack}
-              monnaie={joueur?.monnaie || 0}
-              buying={buying === pack.type}
-              onBuy={() => handleBuy(pack.type)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+    <main className="page fondu">
+      <div className="entete">
+        <h1>Boutique</h1>
+        <p>Tu as {pieces(joueur.monnaie)}. En moyenne, un pack vaut moins que son prix : on l'achète pour la surprise.</p>
+      </div>
+      {erreur && <p className="message message-erreur" role="alert">{erreur}</p>}
+      <div className="offres">
+        {packs.map((pack) => {
+          const manque = pack.prix - joueur.monnaie;
+          return (
+            <section key={pack.type} className={`offre${pack.type === "premium" ? " offre-prise" : ""}`}>
+              <div className="entete"><h2>{pack.nom}</h2><p className="doux">{pack.description}</p></div>
+              <div className="chances">
+                {pack.slots.map((s) => (
+                  <Carte key={s.slot} {...s} />
+                ))}
+              </div>
+              <div className="legende">
+                <span><i style={{ background: "var(--prune)" }} />prisé</span>
+                <span><i style={{ background: "var(--sceau)" }} />recherché</span>
+                <span><i style={{ background: "#c9d9a6" }} />oublié</span>
+              </div>
+              <button className="bouton" disabled={manque > 0} onClick={() => acheter(pack.type)}>
+                {manque > 0 ? `Il te manque ${pieces(manque)}` : `Acheter pour ${pieces(pack.prix)}`}
+              </button>
+            </section>
+          );
+        })}
+      </div>
+    </main>
   );
 }
 
-function PackShopCard({ pack, monnaie, buying, onBuy }) {
-  const canAfford = monnaie >= pack.prix;
-  const isPremium = pack.type === "premium";
-
+function Carte({ slot, chanceTier2, chanceTier3 }) {
   return (
-    <div className={`boutique-card card ${isPremium ? "boutique-card-premium" : ""}`}>
-      {isPremium && <div className="boutique-card-premium-bar" />}
-
-      <div className="boutique-card-header">
-        <h2 className="boutique-card-name">{pack.nom}</h2>
-        <p className="text-soft" style={{ fontSize: 13, marginTop: 4 }}>
-          {pack.description}
-        </p>
-      </div>
-
-      <div className="boutique-card-rates">
-        <div className="section-label" style={{ marginTop: 0 }}>Chances par emplacement</div>
-        {pack.slots.map((slot) => (
-          <div key={slot.slot} className="boutique-slot-row">
-            <span className="boutique-slot-name">
-              Carte {slot.slot}
-            </span>
-            <div className="boutique-slot-bars">
-              <span
-                className="boutique-bar boutique-bar-t2"
-                style={{ width: `${slot.chanceTier2}%` }}
-                title={`${slot.chanceTier2}% rare+prisé`}
-              />
-              <span
-                className="boutique-bar boutique-bar-t3"
-                style={{ width: `${slot.chanceTier3}%` }}
-                title={`${slot.chanceTier3}% prisé`}
-              />
-            </div>
-            <span className="boutique-slot-pct">
-              {slot.chanceTier3}% prisé
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className="boutique-card-footer">
-        <div className="boutique-card-price">
-          <span className="boutique-price-value">{pack.prix}</span>
-          <span className="boutique-price-label">pièces</span>
-        </div>
-        <button
-          className={`btn ${isPremium ? "btn-primary" : "btn-secondary"} boutique-buy-btn`}
-          disabled={buying || !canAfford}
-          onClick={onBuy}
-        >
-          {buying
-            ? "Ouverture..."
-            : !canAfford
-            ? `Il manque ${pack.prix - monnaie}`
-            : "Acheter"}
-        </button>
-      </div>
-    </div>
+    <>
+      <span>Carte {slot}</span>
+      <span className="jauge" role="img" aria-label={`${chanceTier3} % prisé, ${chanceTier2} % recherché`}>
+        <i style={{ width: `${chanceTier3}%` }} /><i style={{ width: `${chanceTier2}%` }} />
+      </span>
+      <strong>{chanceTier3} % prisé</strong>
+    </>
   );
 }

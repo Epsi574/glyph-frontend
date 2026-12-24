@@ -1,65 +1,32 @@
-// =============================================================
-// Composant WordCard — carte-mot réutilisable
-// =============================================================
-// Utilisé dans : pack, inventaire, marché, profil
-// Props :
-//   mot       : { mot, tier, categorie, frequence, longueur, collection }
-//   size      : "sm" | "md" | "lg" (défaut "md")
-//   onClick   : callback optionnel
-//   children  : contenu additionnel en bas de carte (bouton vente, prix...)
-// =============================================================
+import { NIVEAUX } from "../../regles/rarete.js";
+import { Lettrine } from "./Lettrine";
 
-import "./WordCard.css";
+const nombre = new Intl.NumberFormat("fr-FR");
+export const pieces = (n) => `${nombre.format(n)} ${n > 1 ? "pièces" : "pièce"}`;
 
-const TIER_LABELS = {
-  1: "commun",
-  2: "rare",
-  3: "prisé",
-};
+// Largeur approchée d'un mot, en cadratins, pour que les plus longs tiennent sur la carte.
+export function largeur(mot) {
+  let total = 0;
+  for (const lettre of mot) total += "mwœæ".includes(lettre) ? 0.96 : "iljftrîï".includes(lettre) ? 0.4 : 0.6;
+  return total.toFixed(2);
+}
 
-export function WordCard({ mot, size = "md", onClick, children }) {
-  if (!mot) return null;
-
-  const tierClass = `tier-${mot.tier}`;
-  const sizeClass = `card-${size}`;
-
+export function WordCard({ mot, children, onClick, choisi }) {
+  const Balise = onClick ? "button" : "article";
   return (
-    <div
-      className={`word-card ${tierClass} ${sizeClass}`}
-      onClick={onClick}
-      style={onClick ? { cursor: "pointer" } : undefined}
-    >
-      {/* Trait coloré en haut */}
-      <div className={`word-card-bar ${tierClass}`} />
-
-      {/* Sceau pour les tier 3 */}
-      {mot.tier === 3 && <div className="word-card-seal">印</div>}
-
-      {/* Contenu */}
-      <div className="word-card-content">
-        <span className={`word-card-pill ${tierClass}`}>
-          {TIER_LABELS[mot.tier] || "commun"}
+    <Balise className={`carte niveau-${mot.tier}${choisi ? " carte-choisie" : ""}`} onClick={onClick} type={onClick && "button"} aria-pressed={onClick ? !!choisi : undefined}>
+      <span className="carte-tete">
+        <Lettrine mot={mot.mot} />
+        <span className="carte-niveau">{NIVEAUX[mot.tier]}</span>
+      </span>
+      <span className="carte-corps">
+        <span className="carte-mot" style={{ "--largeur": largeur(mot.mot) }}>{mot.mot}</span>
+        <span className="carte-infos">
+          <span>cote <strong>{nombre.format(mot.cote)}</strong></span>
+          <span>{[...mot.mot].length} lettres</span>
         </span>
-
-        {mot.categorie && (
-          <p className="word-card-category">
-            {mot.categorie}
-          </p>
-        )}
-
-        <h3 className="word-card-text">{mot.mot}</h3>
-
-        <div className="word-card-meta">
-          <span>
-            freq. <strong>{Number(mot.frequence || 0).toFixed(1)}</strong>/M
-          </span>
-          <span>
-            <strong>{mot.longueur || mot.mot?.length}</strong> lettres
-          </span>
-        </div>
-
-        {children && <div className="word-card-extra">{children}</div>}
-      </div>
-    </div>
+        {children}
+      </span>
+    </Balise>
   );
 }

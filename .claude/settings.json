@@ -1,0 +1,13 @@
+{
+  "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000"
+  },
+  "permissions": {
+    "deny": [
+      "mcp__ElevenLabs",
+      "mcp__Google_Drive",
+      "mcp__Supabase",
+      "mcp__Cloudflare_Developer_Platform"
+    ]
+  }
+}

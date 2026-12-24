@@ -1,0 +1,23 @@
+{
+  "name": "glyph-serveur",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch index.mjs",
+    "start": "node index.mjs",
+    "tables": "prisma migrate deploy",
+    "import": "node importer.mjs",
+    "preparer": "node preparer.mjs",
+    "test": "node --test --test-reporter=tap \"tests/*.test.mjs\"",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^6.19.0",
+    "@prisma/client": "^6.19.0",
+    "better-auth": "^1.7.32",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "prisma": "^6.19.0"
+  }
+}

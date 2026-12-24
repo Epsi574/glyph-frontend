@@ -1,5 +1,13 @@
 {
+  "framework": "vite",
+  "installCommand": "npm ci && npm ci --prefix serveur",
+  "buildCommand": "npm run preparer --prefix serveur && npm run build",
+  "regions": ["fra1"],
+  "functions": {
+    "api/index.mjs": { "includeFiles": "serveur/genere/*.wasm" }
+  },
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
