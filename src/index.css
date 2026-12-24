@@ -129,6 +129,45 @@ button.carte:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(1
 .points .gagne { background: #7fa045; }
 .points .joue { background: var(--encre); }
 
+/* Défi du jour */
+.entete-duel { align-self: center; align-items: center; text-align: center; }
+.barre-defi { justify-content: space-between; }
+.barre-defi a { display: flex; align-items: center; min-height: 44px; }
+.defi-bandeau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; padding: 24px 28px; border-radius: 16px; background: var(--encre); color: var(--papier); }
+.defi-bandeau div:not(.rangee) { display: flex; flex-direction: column; gap: 8px; }
+.defi-bandeau .bouton { background: var(--sceau); color: #10293b; }
+.defi-bandeau .bouton:hover { background: #ff8a3b; }
+.defi-partage { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.defi-partage pre { margin: 0; max-width: 100%; padding: 20px 24px; border: 1.5px solid var(--encre); border-radius: 16px; background: var(--surface); font: inherit; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.defi-corrige { align-self: center; width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+.defi-corrige ol { margin: 0; padding: 0; list-style: none; }
+.defi-corrige li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--trait); }
+.defi-juste { font-weight: 600; color: var(--matcha-fonce); }
+
+/* Classement entre amis */
+.groupe { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.groupe + .groupe { padding-top: 32px; border-top: 1.5px solid var(--encre); }
+.groupe-formulaire { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 400px; }
+.classement { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 720px; }
+.defi-partage ~ .groupe { align-self: center; align-items: center; width: 100%; max-width: 720px; }
+.classement table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.classement caption { caption-side: bottom; padding-top: 12px; text-align: left; font-size: 14px; }
+.classement th, .classement td { padding: 9px 4px; text-align: center; font-weight: 500; }
+.classement thead th { font-size: 14px; font-weight: 600; border-bottom: 1.5px solid var(--encre); }
+.classement tbody tr { border-bottom: 1px solid var(--trait); }
+.classement .classement-nom { width: 100%; padding-left: 10px; text-align: left; overflow-wrap: anywhere; }
+.classement thead .classement-nom { font: 500 20px/1.2 var(--serif); }
+.classement tbody .classement-nom { font-weight: 600; }
+.classement .classement-place { min-width: 30px; font: 500 22px/1 var(--serif); }
+.classement .classement-total { font: 600 22px/1 var(--serif); }
+.classement .moi { background: var(--surface); }
+.classement .auj { text-decoration: underline; text-decoration-color: var(--sceau); text-decoration-thickness: 3px; text-underline-offset: 5px; }
+.case { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 auto; border-radius: 8px; background: #e4ebd3; font-size: 15px; font-weight: 600; }
+.parfait { background: #7fa045; color: #0f2a3e; }
+.vide-jour { background: none; box-shadow: inset 0 0 0 1.5px var(--trait); }
+.lien-invitation { overflow-wrap: anywhere; }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* Listes, filtres, tableaux */
 .filtres { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .filtres .champ[type="search"] { flex: 1 1 220px; min-width: 0; }
@@ -194,6 +233,11 @@ button.carte:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(1
   .pack { grid-template-columns: minmax(0, 270px); }
   .dos { min-height: 300px; }
   .duel { gap: 14px; }
+  .classement th, .classement td { padding: 8px 1px; }
+  .classement .classement-nom { padding-left: 6px; }
+  .classement thead .classement-nom { font-size: 17px; }
+  .classement .classement-place { min-width: 22px; font-size: 19px; }
+  .case { width: 24px; height: 28px; border-radius: 6px; font-size: 14px; }
   .vendre { grid-template-columns: minmax(0, 1fr); padding: 18px; }
   .vendre > .carte { max-width: 210px; }
   .resultat { grid-template-columns: 68px minmax(0, 1fr); gap: 14px; }

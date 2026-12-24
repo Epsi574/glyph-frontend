@@ -1,5 +1,6 @@
 import express from "express";
 import { ErreurJeu } from "../regles/erreur.js";
+import { creerGroupes } from "./groupes.mjs";
 import { creerJeu } from "./jeu.mjs";
 
 // Ce que le site utilise dans Better Auth. Le reste de ses adresses n'est pas ouvert.
@@ -8,6 +9,7 @@ const COMPTES = ["sign-up/email", "sign-in/email", "sign-out"];
 export function creerApp({ prisma, comptes }) {
   const app = express();
   const jeu = creerJeu(prisma);
+  const groupes = creerGroupes(prisma);
   app.disable("x-powered-by");
   for (const chemin of COMPTES) app.post(`/api/auth/${chemin}`, comptes.repondre);
   app.use(express.json({ limit: "10kb" }));
@@ -52,11 +54,21 @@ export function creerApp({ prisma, comptes }) {
   app.get("/api/mots/recherche", repondre((req) => jeu.rechercher(req.query.q)));
   app.get("/api/profil/:pseudo", repondre((req) => jeu.profil(req.params.pseudo)));
 
+  // Le classement entre amis, sans compte.
+  app.get("/api/groupes", repondre(groupes.mesGroupes));
+  app.post("/api/groupes", repondre(groupes.creer));
+  app.get("/api/groupes/:code", repondre(groupes.voir));
+  app.post("/api/groupes/:code/rejoindre", repondre(groupes.rejoindre));
+  app.delete("/api/groupes/:code", repondre(groupes.quitter));
+  app.post("/api/defi", repondre(groupes.noterDefi));
+
   app.use((req, res) => res.status(404).json({ erreur: "Adresse inconnue" }));
   app.use((err, req, res, next) => {
     if (err instanceof ErreurJeu) return res.status(err.statut).json({ erreur: err.message, detail: err.detail });
     // Deux joueurs ont visé le même mot au même instant : la contrainte d'unicité a tranché.
     if (err.code === "P2002") return res.status(409).json({ erreur: "Un autre joueur vient de prendre ce mot. Réessaie." });
+    // Une préversion lit la base du vrai site, qui n'a pas encore ses nouvelles tables.
+    if (err.code === "P2021") return res.status(503).json({ erreur: "Cette nouveauté n'est pas encore ouverte" });
     if (err.type === "entity.parse.failed") return res.status(400).json({ erreur: "Requête illisible" });
     console.error(err);
     res.status(500).json({ erreur: "Le serveur a eu un problème" });

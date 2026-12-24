@@ -23,6 +23,8 @@ Ce qui est décidé, et pourquoi. Ne pas revenir dessus sans lui demander. Un no
 - **Les comptes dans la base du jeu, avec Better Auth** (24 décembre) : avec le service de comptes de Neon, les cookies viendraient d'une autre adresse que le site, ce que Safari bloque.
 - **La démo en premier, le compte ensuite** (24 décembre) : on joue en un clic, même si le serveur dort.
 - **Un seul dépôt** (24 décembre) : la démo et le serveur partagent les règles, donc une règle ne s'écrit qu'une fois.
+- **Un défi du jour** (24 décembre) : les cinq mêmes duels pour tous, sans compte, avec un résultat à coller dans WhatsApp. Ce résultat partagé fait connaître le jeu.
+- **Un classement entre amis** (24 décembre) : Pierre a demandé la suite proposée par Claude, classement entre amis et collections. Il permet de jouer à quelques-uns sans attendre la foule.
 - **Notes en fichiers, règles par dossier et résumé automatique vers 200 000 tokens** (24 décembre) : Pierre veut la même organisation sur ses projets. Raisons : `docs/technique/memoire-et-tokens.md`.
 
 ## Essayé ou proposé, puis écarté

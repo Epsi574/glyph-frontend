@@ -166,3 +166,56 @@ model Essais {
 
   @@map("essais")
 }
+
+// ── Le classement entre amis. Il marche sans compte, d'où un participant à part du joueur. ──
+
+// Un navigateur. « cle » est l'empreinte de son cookie, jamais le cookie lui-même.
+model Participant {
+  id     String   @id
+  cle    String   @unique
+  creeLe DateTime @default(now())
+
+  membres Membre[]
+  scores  Score[]
+
+  @@map("participants")
+}
+
+model Groupe {
+  id     Int      @id @default(autoincrement())
+  code   String   @unique // dans le lien d'invitation
+  nom    String
+  creeLe DateTime @default(now())
+
+  membres Membre[]
+
+  @@map("groupes")
+}
+
+model Membre {
+  groupeId      Int
+  participantId String
+  pseudo        String
+  pseudoCle     String // en minuscules, pour ne pas avoir deux fois le même
+  arriveLe      DateTime @default(now())
+
+  groupe      Groupe      @relation(fields: [groupeId], references: [id], onDelete: Cascade)
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@id([groupeId, participantId])
+  @@unique([groupeId, pseudoCle])
+  @@index([participantId])
+  @@map("membres")
+}
+
+// Le premier résultat d'un participant au défi d'un jour.
+model Score {
+  participantId String
+  jour          String // « 2026-12-24 », heure de Paris
+  justes        Int
+
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@id([participantId, jour])
+  @@map("scores")
+}

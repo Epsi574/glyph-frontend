@@ -4,14 +4,16 @@ Quel fichier fait quoi, les commandes et les pièges. Rien ici sur le jeu lui-m�
 
 ## Les dossiers
 
-- `regles/` : `rarete.js` (cote, niveaux, lecture du dictionnaire), `packs.js`, `marche.js`, `duel.js`, `erreur.js` (une erreur à montrer au joueur, avec son code HTTP). Sans dépendance, lu par le navigateur et par Node.
+- `regles/` : `rarete.js` (cote, niveaux, lecture du dictionnaire), `packs.js`, `marche.js`, `duel.js`, `defi.js` (le défi du jour), `groupes.js` (le classement entre amis), `erreur.js` (une erreur à montrer au joueur, avec son code HTTP). Sans dépendance, lu par le navigateur et par Node.
 - `src/` : le site.
   - `src/main.jsx` choisit le mode, `src/App.jsx` les adresses des pages, `src/pages/` un fichier par écran.
   - `src/lib/mode.js` : démo ou en ligne. `src/lib/api.js` : envoie chaque demande vers la démo ou vers `src/lib/serveur.js`.
+  - `src/lib/defi.js` et `src/pages/DefiPage.jsx` : le défi du jour, sans adresse `/api`, hors de la connexion, identique en démo et en ligne.
+  - `src/lib/amis.js`, `src/pages/AmisPage.jsx`, `src/components/Classement.jsx` : le classement entre amis. Il parle toujours au vrai serveur, même en démo, et n'existe pas sans base : c'est la seule exception à « une action se fait des deux côtés ».
   - `src/contexts/` : le joueur connecté, une version pour la démo et une pour le serveur.
   - `src/components/` : cadre du site, carte, lettrine, cartes à retourner, filtres.
   - `src/demo/` : la démo.
-- `serveur/` : `app.mjs` (les adresses), `jeu.mjs` (les actions sur la base), `comptes.mjs`, `index.mjs` (démarrage), `preparer.mjs` et `importer.mjs` (tables et mots), `serveur/prisma/` (schéma et migrations).
+- `serveur/` : `app.mjs` (les adresses), `jeu.mjs` (les actions sur la base), `groupes.mjs` (le classement entre amis), `comptes.mjs`, `index.mjs` (démarrage), `preparer.mjs` et `importer.mjs` (tables et mots), `serveur/prisma/` (schéma et migrations).
 - `api/index.mjs` : l'entrée du serveur sur Vercel.
 - `tests/` : les règles, la démo et les notes. `serveur/tests/` : le serveur et les comptes, avec une vraie base.
 - `outils/essai-serveur.sh` : lance les tests du serveur avec une base jetable.
