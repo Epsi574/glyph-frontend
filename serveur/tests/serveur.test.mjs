@@ -228,3 +228,94 @@ test("un groupe ne dépasse pas trente personnes, et les essais en rafale sont b
   assert.equal(suite.filter((r) => r.statut === 200).length, 9, "vingt essais par heure en tout");
   assert.equal(suite.filter((r) => r.statut === 429).length, 3);
 });
+
+test("une offre : proposer, changer de prix, accepter une seule fois", options, async () => {
+  const { pack } = await appeler("ana", "POST", "/api/pack/ouvrir");
+  const motId = pack[2].id;
+  const offrir = (qui, prix) => appeler(qui, "POST", "/api/offres", { motId, prix });
+  assert.equal((await offrir("ana", 10)).statut, 400, "pas sur son propre mot");
+  assert.equal((await offrir("bob", 151)).statut, 402);
+  const premiere = await offrir("bob", 100);
+  const seconde = await offrir("bob", 40);
+  assert.equal((await offrir("cleo", 30)).statut, 200);
+  const accepter = (qui, id) => appeler(qui, "POST", `/api/offres/${id}/accepter`);
+  assert.equal((await accepter("ana", premiere.offre.id)).statut, 404, "l'ancien prix ne vaut plus");
+  assert.equal((await accepter("bob", seconde.offre.id)).statut, 403);
+  assert.equal((await accepter("cleo", seconde.offre.id)).statut, 403);
+
+  const { recues } = await appeler("ana", "GET", "/api/offres");
+  assert.deepEqual(recues.map((o) => [o.acheteur, o.prix]), [["cleo", 30], ["bob", 40]]);
+  // Dix clics, partagés entre les deux offres : un seul acheteur l'emporte.
+  const reponses = await enMemeTemps(10, (i) => accepter("ana", recues[i % 2].id));
+  const gagnees = reponses.filter((r) => r.statut === 200);
+  assert.equal(gagnees.length, 1);
+  assert.ok(reponses.every((r) => r.statut < 500));
+  assert.equal(await monnaie("ana"), 160 + gagnees[0].prix);
+  assert.equal((await monnaie("ana")) + (await monnaie("bob")) + (await monnaie("cleo")), 160 + 150 + 150);
+  assert.equal(await prisma.offre.count(), 0, "les autres offres sur ce mot disparaissent");
+  const { echanges } = await appeler("ana", "GET", "/api/offres");
+  assert.deepEqual([echanges.length, echanges[0].achat, echanges[0].mot.id], [1, false, motId]);
+});
+
+test("une offre s'efface : refus, retrait, mise en vente, acheteur sans pièces", options, async () => {
+  const { pack } = await appeler("ana", "POST", "/api/pack/ouvrir");
+  const offrir = async (i, prix) => (await appeler("bob", "POST", "/api/offres", { motId: pack[i].id, prix })).offre;
+  const refusee = await offrir(0, 5);
+  assert.equal((await appeler("cleo", "DELETE", `/api/offres/${refusee.id}`)).statut, 404, "pas l'affaire de cleo");
+  assert.equal((await appeler("ana", "DELETE", `/api/offres/${refusee.id}`)).statut, 200);
+  const retiree = await offrir(0, 5);
+  assert.equal((await appeler("bob", "DELETE", `/api/offres/${retiree.id}`)).statut, 200);
+
+  const chere = await offrir(1, 150);
+  await appeler("bob", "POST", "/api/pack/acheter/standard");
+  assert.equal((await appeler("ana", "POST", `/api/offres/${chere.id}/accepter`)).statut, 409);
+  assert.equal(await prisma.inventaire.count({ where: { motId: pack[1].id, joueurId: ids.ana } }), 1);
+  assert.equal(await monnaie("ana"), 160);
+
+  await appeler("ana", "POST", "/api/marche/vendre", { motId: pack[1].id, prix: 10 });
+  assert.equal(await prisma.offre.count(), 0);
+  assert.equal((await appeler("bob", "POST", "/api/offres", { motId: pack[1].id, prix: 5 })).statut, 409, "déjà en vente");
+});
+
+test("pas plus de dix offres en attente, et dix clics n'en font qu'une", options, async () => {
+  const mots = await prisma.mot.findMany({ take: 11 });
+  await prisma.inventaire.createMany({ data: mots.map((m) => ({ motId: m.id, joueurId: ids.ana })) });
+  const offrir = (i) => appeler("bob", "POST", "/api/offres", { motId: mots[i].id, prix: 1 });
+  const clics = await enMemeTemps(10, () => offrir(0));
+  assert.ok(clics.every((r) => [200, 409].includes(r.statut)));
+  assert.equal(await prisma.offre.count(), 1);
+  for (let i = 1; i < 10; i++) assert.equal((await offrir(i)).statut, 200);
+  assert.equal((await offrir(10)).statut, 429);
+  assert.equal((await offrir(0)).statut, 200, "changer un prix reste possible");
+});
+
+test("vendre un lot au jeu : dix clics, un seul paiement, et les mots redeviennent libres", options, async () => {
+  const mots = await prisma.mot.findMany({ where: { mot: { endsWith: "ette" } }, take: 6 });
+  await prisma.inventaire.createMany({ data: mots.map((m, i) => ({ motId: m.id, joueurId: i < 5 ? ids.ana : ids.bob })) });
+  const motIds = mots.slice(0, 5).map((m) => m.id);
+  const { lots } = await appeler("ana", "GET", "/api/lots");
+  assert.equal(lots[0].mots.length, 5);
+  const vendre = (liste) => appeler("ana", "POST", "/api/lots", { motIds: liste });
+  assert.equal((await vendre([...motIds.slice(0, 4), mots[5].id])).statut, 403, "pas avec le mot d'un autre");
+  assert.equal(await prisma.inventaire.count({ where: { joueurId: ids.ana } }), 5, "un refus ne prend rien");
+  assert.equal((await vendre(motIds.slice(0, 4))).statut, 400);
+  const reponses = await enMemeTemps(10, () => vendre(motIds));
+  assert.deepEqual(reponses.map((r) => r.statut).sort(), [200, ...Array(9).fill(403)]);
+  assert.equal(await monnaie("ana"), 150 + mots.slice(0, 5).reduce((s, m) => s + m.cote, 0));
+  assert.equal(await prisma.inventaire.count({ where: { motId: { in: motIds } } }), 0);
+});
+
+test("les missions du jour : à finir d'abord, et payées une seule fois", options, async () => {
+  const lire = async () => (await appeler("ana", "GET", "/api/missions")).missions;
+  const debut = await lire();
+  assert.deepEqual(debut.map((m) => m.etat), Array(3).fill("en-cours"));
+  assert.equal((await appeler("ana", "POST", `/api/missions/${debut[0].id}`)).statut, 403);
+  await prisma.joueur.update({ where: { id: ids.ana }, data: { duelJour: jourDe(Date.now()), duelJoues: 5, duelGagnes: 5 } });
+  assert.equal((await lire())[0].etat, "prete");
+  const reponses = await enMemeTemps(10, () => appeler("ana", "POST", `/api/missions/${debut[0].id}`));
+  assert.deepEqual(reponses.map((r) => r.statut).sort(), [200, ...Array(9).fill(409)]);
+  assert.equal(await monnaie("ana"), 160);
+  assert.equal((await lire())[0].etat, "touchee");
+  await prisma.joueur.update({ where: { id: ids.ana }, data: { duelJour: "2020-01-01" } });
+  assert.equal((await appeler("ana", "POST", `/api/missions/${debut[0].id}`)).statut, 403, "les duels d'hier ne comptent pas");
+});

@@ -31,6 +31,25 @@
 - Le vendeur choisit son prix. Un mot mis en vente quitte sa collection, et y revient si l'annonce est annulée.
 - Un prix sous la cote est signalé comme une affaire, et on peut trier les annonces ainsi.
 
+## Les offres
+
+- On propose un prix pour un mot qui n'est pas en vente, depuis la recherche ou un profil. Son propriétaire accepte ou refuse, dans l'onglet Offres du marché.
+- Les pièces ne partent qu'à l'acceptation. Les bloquer dès l'offre les ferait dormir chez un joueur qui ne revient pas. Si l'acheteur n'en a plus assez, la vente échoue et rien ne bouge.
+- Dix offres en attente au plus par acheteur, une seule par mot (`regles/marche.js`). Changer de prix crée une nouvelle offre, pour que le vendeur n'accepte jamais un prix qu'il n'a pas vu.
+- Un mot mis en vente ou vendu perd toutes ses offres.
+
+## Les lots vendus au jeu
+
+- Le jeu achète des mots, mais jamais un seul : il en faut cinq qui commencent par la même lettre, ou qui finissent par les trois mêmes lettres. Réglages dans `regles/lots.js`.
+- Une rime est mieux payée : avec le seul pack du jour, il faut environ 10 jours pour réunir cinq mots de même lettre, et 20 pour cinq mots de même fin.
+- Les mots vendus redeviennent libres. Le jeu ne paie jamais plus que la cote, sinon acheter des packs pour revendre créerait des pièces à l'infini.
+
+## Les missions du jour
+
+- Trois par jour, les mêmes pour tous, tirées de la date : une aux duels, une sur la collection, une sur le pack ou la vente. Liste et gain dans `regles/missions.js`.
+- Aucune ne demande qu'un autre joueur soit là : en ligne, le marché peut être vide.
+- Le serveur vérifie tout lui-même. Le défi du jour n'y figure pas, car on peut y tricher.
+
 ## Les duels
 
 - Deux mots, il faut trouver le plus courant. Réglages dans `regles/duel.js`.
@@ -53,12 +72,13 @@
 
 ## Les pièces
 
-- Un joueur commence avec 150 pièces. Un jour complet en rapporte 50 : 10 avec le pack, 40 avec les duels. Il faut donc deux jours pour un pack standard, sans vendre.
+- Un joueur commence avec 150 pièces. Un jour complet en rapporte 80 : 10 avec le pack, 40 avec les duels, 30 avec les missions. Il faut donc deux jours pour un pack standard, sans vendre.
 - Entre joueurs, une vente déplace des pièces sans en créer.
+- Repère pour tout nouveau gain : le pack du jour contient en moyenne 53 pièces de mots au prix de la cote, un pack standard 83, un pack prisé 146.
 
 ## La démo
 
 - `src/demo/moteur.js` joue le rôle du serveur, dans le navigateur. La partie est gardée sous la clé `glyph.demo.v1`.
-- Douze joueurs simulés ont une collection, mettent des mots en vente et achètent ceux du joueur s'ils sont proposés près de leur cote.
+- Douze joueurs simulés ont une collection, mettent des mots en vente et achètent ceux du joueur s'ils sont proposés près de leur cote. Ils répondent à ses offres et lui en font.
 - « Passer au lendemain » avance l'horloge de la partie, pour essayer sans attendre.
 - `VITE_ROUTES=memoire` à la construction sert à intégrer la démo dans une page sans barre d'adresse.

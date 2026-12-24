@@ -17,8 +17,12 @@ Glyph a été repris presque entièrement le 24 décembre 2026. La nouvelle vers
 | 7. Mise en ligne sur le site public | Faite le 24 décembre |
 | 8. Défi du jour, sans compte, avec un résultat à partager | Codée, attend l'essai et l'accord de Pierre |
 | 9. Classement entre amis, sur le défi du jour | Codé, attend l'accord de Pierre |
+| 10. Offres entre joueurs, pour un mot qui n'est pas en vente | Codées, attendent l'essai et l'accord de Pierre |
+| 11. Missions du jour et lots vendus au jeu | Codés, attendent l'essai et l'accord de Pierre |
 
 ## En cours
+
+Les offres, les missions et les lots, sur la branche `claude/project-thread-f2y7uz` (PR 6).
 
 Le défi du jour, sur la branche `claude/project-thread-zaagn8`. Le classement entre amis, sur `claude/project-thread-v1j6au`, construit par-dessus : fusionner le défi d'abord.
 

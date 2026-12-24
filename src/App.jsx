@@ -13,6 +13,7 @@ import { DefiPage } from "./pages/DefiPage";
 import { DuelPage } from "./pages/DuelPage";
 import { InventairePage } from "./pages/InventairePage";
 import { MarchePage } from "./pages/MarchePage";
+import { LotsPage } from "./pages/LotsPage";
 import { VendrePage } from "./pages/VendrePage";
 import { BoutiquePage } from "./pages/BoutiquePage";
 import { RecherchePage } from "./pages/RecherchePage";
@@ -44,6 +45,7 @@ export default function App({ AuthProvider }) {
             <Route path="/inventaire" element={<InventairePage />} />
             <Route path="/marche" element={<MarchePage />} />
             <Route path="/vendre" element={<VendrePage />} />
+            <Route path="/lots" element={<LotsPage />} />
             <Route path="/boutique" element={<BoutiquePage />} />
             <Route path="/recherche" element={<RecherchePage />} />
             <Route path="/profil/:pseudo" element={<ProfilPage />} />

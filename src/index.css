@@ -180,6 +180,17 @@ button.carte:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(1
 .cher { font-size: 13px; font-weight: 600; color: var(--sceau-fonce); }
 .vendeur { font-size: 14px; color: var(--encre-douce); overflow-wrap: anywhere; }
 .carte .bouton { width: 100%; }
+.proposer, .proposer form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.carte .proposer { align-items: stretch; margin-top: auto; }
+.proposer .champ { width: 100%; min-width: 0; }
+.echanges, .missions { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+.echanges ul, .missions ul { margin: 0; padding: 0; list-style: none; }
+.missions li { align-items: center; min-height: 68px; }
+.missions .bouton { flex: none; }
+.missions strong, .missions li > .doux { white-space: nowrap; }
+.echanges li, .missions li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--trait); }
+.echanges li span, .missions li span { min-width: 0; overflow-wrap: anywhere; }
+.echanges li strong { white-space: nowrap; font-size: 15px; }
 .offres { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; }
 .offre { display: flex; flex-direction: column; gap: 20px; padding: 28px; border: 1.5px solid var(--encre); border-radius: 16px; background: var(--surface); }
 .offre-prise { background: var(--encre); color: var(--papier); }

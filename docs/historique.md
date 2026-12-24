@@ -10,5 +10,7 @@
 | 24 décembre | Notes rangées dans `docs/`, règles par dossier, test des notes et essai du serveur en une commande. |
 | 24 décembre | Défi du jour : cinq duels communs à tous, sans compte, avec un résultat à partager. |
 | 24 décembre | Classement entre amis : des groupes par lien, sans compte, et un classement chaque semaine sur le défi du jour. |
+| 24 décembre | Offres : proposer un prix pour un mot qui n'est pas en vente, et voir ses derniers échanges. |
+| 24 décembre | Missions du jour, et lots de cinq mots à vendre au jeu. |
 
 Le détail de chaque changement est dans l'historique Git (`git log`). Celui de l'ancien serveur y est aussi, sous `serveur/`.
