@@ -33,6 +33,8 @@ Le site appelle toujours les mêmes adresses, sans savoir qui répond. La démo 
 
 Le site et le serveur sont à la même adresse, et les comptes sont dans la base du jeu, avec [Better Auth](https://better-auth.com). La connexion tient dans un cookie que le code de la page ne peut pas lire.
 
+Les notes du projet, les choix et leurs raisons sont dans [docs/](docs/idees/decisions.md).
+
 ## Ce qui m'a donné du mal
 
 **Inventer une rareté.** J'ai d'abord eu l'idée à l'envers des autres jeux : rendre précieux les mots de tous les jours. Puis je suis revenu à une règle plus classique, où les mots les plus rares valaient le plus. C'était logique, et moins drôle : personne ne rêve de posséder « turlupinade ». La première idée était la bonne.

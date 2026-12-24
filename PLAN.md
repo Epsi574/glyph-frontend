@@ -1,0 +1,39 @@
+# Où on en est
+
+Mis à jour le 24 décembre 2026. À actualiser à chaque étape finie. Ce fichier reste court : le passé va dans `docs/historique.md`, les idées dans `docs/idees/a-faire.md`.
+
+## Aujourd'hui
+
+Glyph a été repris presque entièrement le 24 décembre 2026. **Tout est sur la branche `refonte`, pas encore sur `main`.** Le site public montre encore la version du 18 avril. Tant que la fusion n'est pas faite, une nouvelle session démarre sur `refonte`.
+
+| Étape | État |
+|---|---|
+| 1. Première version, avec comptes, packs et marché | Faite en avril |
+| 2. Nouvelle règle de rareté et nouveau dictionnaire | Faite |
+| 3. Nouveau site, duels et démo sans compte | Faite |
+| 4. Un seul dépôt, serveur protégé contre les clics simultanés | Faite |
+| 5. Base et comptes sur Neon, serveur sur Vercel | Faite sur la préversion |
+| 6. README et images | Faite |
+| 7. Mise en ligne sur le site public | En attente de l'essai et de l'accord de Pierre |
+
+## En cours
+
+Rien dans le code. La suite dépend de l'essai de Pierre.
+
+## À essayer par Pierre
+
+- Créer un compte sur la préversion (https://glyph-frontend-git-refonte-pillots-projects.vercel.app/register), ouvrir un pack, vendre un mot. Personne ne l'a encore fait sur la vraie base. Le compte restera valable après la fusion.
+- La démo sur un vrai téléphone.
+- Dire si les choix faits par Claude lui vont (liste dans `docs/idees/a-faire.md`).
+
+## À faire à la fusion
+
+1. Fusionner `refonte` dans `main`, avec l'accord de Pierre.
+2. Vérifier l'inscription sur l'adresse publique. Si elle est refusée avec une erreur 403, voir « Les adresses du site » dans `docs/technique/en-ligne-et-comptes.md`.
+3. Retirer d'ici la consigne de démarrer sur `refonte`.
+
+## Ensuite, au choix de Pierre
+
+1. Retrouver un mot de passe perdu, ce qui demande un service d'envoi de mails.
+2. Une des grandes idées d'avril : collections, défi du jour, classement (voir `docs/idees/a-faire.md`).
+3. Renommer le dépôt en `glyph` et archiver `glyph-backend`.
