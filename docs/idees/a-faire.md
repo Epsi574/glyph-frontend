@@ -10,7 +10,6 @@ Ne pas surinterpréter une idée : poser les questions à Pierre avant de coder.
 - Construire des phrases avec ses mots.
 - Des duels de définitions.
 - Un bingo de lettres.
-- Un classement chaque semaine.
 - Un coffre mystère.
 
 ## Choix faits par Claude, à valider par Pierre (24 décembre 2026)
@@ -20,11 +19,13 @@ Ne pas surinterpréter une idée : poser les questions à Pierre avant de coder.
 - Le sceau 印 des cartes prisées n'est plus là, remplacé par la lettrine en mosaïque.
 - Les duels, ajoutés pour gagner des pièces et apprendre la règle : 5 par jour, 8 pièces chacun.
 - Le défi du jour ne rapporte pas de pièces, va du duel le plus facile au plus serré, et s'ajoute aux duels qui en rapportent.
+- Le classement entre amis : une semaine du lundi au dimanche, un point par bonne réponse au défi, sans compte et sans pièces à gagner.
 - Le pack de bienvenue, avec un mot prisé garanti.
 - Le site s'ouvre sur la démo, avec un lien « Jouer en ligne ».
 
 ## Questions ouvertes
 
+- Classement entre amis : faut-il pouvoir le relier à son compte, pour garder sa place en changeant d'appareil ?
 - Le marché en ligne est vide tant que peu de gens jouent. Faut-il y mettre quelques mots vendus par la maison ?
 - Un mot appartient à un seul joueur pour toujours. Que deviennent les mots d'un joueur qui ne revient pas ?
 

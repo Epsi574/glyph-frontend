@@ -7,6 +7,7 @@ import { creerApp } from "../app.mjs";
 import { creerComptes } from "../comptes.mjs";
 import { creerPrisma } from "../prisma.mjs";
 import { importer } from "../importer.mjs";
+import { jourDe } from "../../regles/packs.js";
 
 const url = process.env.DATABASE_URL_TEST;
 const options = { skip: !url && "DATABASE_URL_TEST n'est pas défini" };
@@ -56,6 +57,8 @@ after(async () => {
 beforeEach(async () => {
   if (!url) return;
   await prisma.joueur.deleteMany();
+  await prisma.participant.deleteMany();
+  await prisma.groupe.deleteMany();
   await prisma.essais.deleteMany();
   for (const nom of ["ana", "bob", "cleo"]) {
     delete cookies[nom];
@@ -176,4 +179,52 @@ test("les listes, la recherche et les profils répondent comme dans la démo", o
   const { stats } = await appeler(null, "GET", "/api/profil/ana");
   assert.deepEqual([stats.totalMots, stats.enVente], [1, 2]);
   assert.equal((await appeler(null, "GET", "/api/profil/personne")).statut, 404);
+});
+
+const defi = (nom, justes, jour = jourDe(Date.now())) =>
+  appeler(nom, "POST", "/api/defi", { jour, reponses: [0, 1, 2, 3, 4].map((i) => i < justes) });
+
+test("un groupe d'amis : créer, inviter, jouer, se classer, quitter", options, async () => {
+  for (const nom of ["lea", "max", "tom"]) delete cookies[nom]; // aucun n'a de compte
+  assert.equal((await defi("lea", 5)).garde, false, "sans groupe, rien n'est gardé");
+  const cree = await appeler("lea", "POST", "/api/groupes", { nom: "Les cousins", pseudo: "Léa" });
+  assert.equal(cree.statut, 200);
+  assert.match(cree.recus.join(), /HttpOnly; SameSite=Lax/);
+  const lien = `/api/groupes/${cree.code}`;
+
+  const invite = await appeler("max", "GET", lien);
+  assert.deepEqual([invite.membre, invite.nom, invite.taille, invite.lignes], [false, "Les cousins", 1, undefined]);
+  assert.equal((await appeler("max", "POST", `${lien}/rejoindre`, { pseudo: "LÉA" })).statut, 409);
+  assert.equal((await appeler("max", "POST", `${lien}/rejoindre`, { pseudo: "Max" })).statut, 200);
+  assert.equal((await appeler("max", "POST", `${lien}/rejoindre`, { pseudo: "Max" })).statut, 200, "revenir par le lien ne gêne pas");
+
+  assert.equal((await defi("lea", 3)).garde, true);
+  await defi("lea", 5);
+  await enMemeTemps(5, () => defi("max", 4));
+  const { groupes } = await appeler("lea", "GET", "/api/groupes");
+  assert.deepEqual(groupes[0].lignes.map((l) => [l.place, l.pseudo, l.points, l.moi]), [[1, "Max", 4, false], [2, "Léa", 3, true]]);
+  assert.equal((await defi("lea", 5, "2026-01-01")).statut, 409);
+  assert.equal((await appeler("lea", "POST", "/api/defi")).statut, 400);
+
+  await appeler("lea", "DELETE", lien);
+  assert.equal((await appeler("max", "GET", lien)).lignes.length, 1);
+  await appeler("tom", "DELETE", lien);
+  assert.equal((await appeler("max", "GET", lien)).lignes.length, 1, "on ne quitte que pour soi");
+  await appeler("max", "DELETE", lien);
+  assert.equal((await appeler("max", "GET", lien)).statut, 404, "un groupe vide disparaît");
+});
+
+test("un groupe ne dépasse pas trente personnes, et les essais en rafale sont bloqués", options, async () => {
+  delete cookies.lea;
+  const { code } = await appeler("lea", "POST", "/api/groupes", { nom: "Foule", pseudo: "Léa" });
+  const { id } = await prisma.groupe.findUniqueOrThrow({ where: { code } });
+  for (let i = 0; i < 27; i++) {
+    await prisma.participant.create({ data: { id: `p${i}`, cle: `c${i}`, membres: { create: { groupeId: id, pseudo: `p${i}`, pseudoCle: `p${i}` } } } });
+  }
+  const statuts = (await enMemeTemps(10, (i) => appeler(null, "POST", `/api/groupes/${code}/rejoindre`, { pseudo: `ami${i}` }))).map((r) => r.statut);
+  assert.equal(statuts.filter((s) => s === 200).length, 2);
+  assert.equal(await prisma.membre.count({ where: { groupeId: id } }), 30);
+  const suite = await enMemeTemps(12, () => appeler(null, "POST", "/api/groupes", { nom: "Encore", pseudo: "Moi" }));
+  assert.equal(suite.filter((r) => r.statut === 200).length, 9, "vingt essais par heure en tout");
+  assert.equal(suite.filter((r) => r.statut === 429).length, 3);
 });

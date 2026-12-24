@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
+import { EN_LIGNE } from "../lib/mode";
 import { WordCard } from "../components/WordCard";
 
 const VITRINE = [
@@ -43,7 +44,10 @@ export function AccueilPage() {
 
       <section className="defi-bandeau">
         <div><h2>Le défi du jour</h2><p>Cinq duels, les mêmes pour tout le monde. Compare ton résultat avec tes amis.</p></div>
-        <Link to="/defi" className="bouton">Jouer le défi</Link>
+        <div className="rangee">
+          <Link to="/defi" className="bouton">Jouer le défi</Link>
+          {EN_LIGNE && <Link to="/amis">Classement entre amis</Link>}
+        </div>
       </section>
 
       {collection?.stats.totalInventaire > 0 && (

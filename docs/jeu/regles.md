@@ -43,6 +43,14 @@
 - Il se calcule dans le navigateur à partir de la date. Les réponses y sont donc cachées mais trouvables : pour cette raison, il ne rapporte pas de pièces.
 - Changer le dictionnaire ou les réglages des duels change le défi du jour en cours. Le faire plutôt juste après minuit.
 
+## Le classement entre amis
+
+- On crée un groupe, on envoie son lien, et chacun entre avec un prénom, sans compte. Page `/amis`, réglages dans `regles/groupes.js`.
+- Une bonne réponse au défi du jour vaut un point. On additionne du lundi au dimanche, heure de Paris. À égalité, on partage la place.
+- Seul le premier résultat du jour compte. Il compte aussi quand on rejoint un groupe après avoir joué.
+- Quelqu'un qui n'a pas joué depuis le lundi de la semaine passée n'est plus affiché. Il revient dès qu'il rejoue.
+- C'est un classement de confiance : les réponses du défi sont trouvables dans le navigateur. Il ne rapporte donc pas de pièces. Qui efface ses données redevient un inconnu et doit rejoindre avec un autre prénom, ce que le groupe voit.
+
 ## Les pièces
 
 - Un joueur commence avec 150 pièces. Un jour complet en rapporte 50 : 10 avec le pack, 40 avec les duels. Il faut donc deux jours pour un pack standard, sans vendre.

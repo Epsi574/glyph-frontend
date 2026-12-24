@@ -3,8 +3,12 @@ import { Link } from "react-router-dom";
 import { numeroDefi, texteDefi } from "../../regles/defi.js";
 import { gagnantDuel } from "../../regles/duel.js";
 import { jourDe } from "../../regles/packs.js";
+import { BarreDefi } from "../components/BarreDefi";
+import { Classement } from "../components/Classement";
 import { DuelCartes } from "../components/DuelCartes";
-import { Logo } from "../components/Logo";
+import { mesGroupes } from "../lib/amis";
+import { EN_LIGNE } from "../lib/mode";
+import { garderReponses, lireReponses } from "../lib/reponses";
 
 // Le dictionnaire est lourd : il ne se charge que si on vient jouer.
 const chargement = () => import("../lib/defi.js");
@@ -25,12 +29,7 @@ export function DefiPage() {
 
   return (
     <>
-      <header className="barre">
-        <div className="barre-dedans barre-defi">
-          <Link to="/" className="logo" aria-label="Glyph, accueil"><Logo /></Link>
-          <Link to="/">Découvrir le jeu</Link>
-        </div>
-      </header>
+      <BarreDefi />
       {defi
         ? <Defi key={jour} jour={jour} defi={defi} />
         : <main className="page"><p className="doux" role="status">{erreur ? "Le défi n'a pas pu se charger. Recharge la page." : "Chargement…"}</p></main>}
@@ -40,7 +39,7 @@ export function DefiPage() {
 
 function Defi({ jour, defi }) {
   const [duels] = useState(() => defi.duelsDu(jour));
-  const [reponses, setReponses] = useState(() => defi.lireReponses(jour));
+  const [reponses, setReponses] = useState(() => lireReponses(jour));
   const [corrige, setCorrige] = useState(false); // la bonne réponse du dernier duel est à l'écran
 
   const rang = corrige ? reponses.length - 1 : reponses.length;
@@ -50,7 +49,7 @@ function Defi({ jour, defi }) {
   function choisir(id) {
     const suite = [...reponses, id === gagnantDuel(paire).id];
     setReponses(suite);
-    defi.garderReponses(jour, suite);
+    garderReponses(jour, suite);
     setCorrige(true);
   }
 
@@ -102,6 +101,7 @@ function Resultat({ jour, duels, reponses }) {
         </div>
         <p role="status" className="doux">{message || "Le message ne révèle aucun mot."}</p>
       </section>
+      {EN_LIGNE && <EntreAmis />}
       <section className="defi-corrige">
         <h2>Les bonnes réponses</h2>
         <ol>
@@ -118,5 +118,29 @@ function Resultat({ jour, duels, reponses }) {
       </section>
       <div className="rangee centre"><Link to="/" className="bouton bouton-clair">Collectionner des mots</Link></div>
     </>
+  );
+}
+
+// Envoie le résultat à mes groupes et montre où j'en suis. Une panne du serveur ne gâche pas le défi.
+function EntreAmis() {
+  const [groupes, setGroupes] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  useEffect(() => { mesGroupes().then(setGroupes).catch((e) => setErreur(e.message)); }, []);
+
+  if (erreur) return <p className="doux centre" role="status">Classement entre amis : {erreur}</p>;
+  if (!groupes) return null;
+  if (groupes.length === 0) {
+    return (
+      <section className="defi-bandeau fondu">
+        <div><h2>Joue avec tes amis</h2><p>Crée un groupe, envoie le lien, et suivez votre classement chaque semaine. Sans compte.</p></div>
+        <Link to="/amis" className="bouton">Créer un groupe</Link>
+      </section>
+    );
+  }
+  return (
+    <section className="groupe fondu">
+      {groupes.map((g) => <Classement key={g.code} groupe={g} />)}
+      <Link to={groupes.length === 1 ? `/amis/${groupes[0].code}` : "/amis"} className="bouton bouton-clair">Inviter des amis</Link>
+    </section>
   );
 }

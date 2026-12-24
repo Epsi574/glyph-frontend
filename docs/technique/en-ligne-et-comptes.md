@@ -11,7 +11,7 @@
 ## La mise en ligne
 
 - `vercel.json` règle tout. À chaque envoi sur GitHub, Vercel installe, lance `serveur/preparer.mjs`, puis construit le site.
-- `serveur/preparer.mjs` crée les tables manquantes et charge les mots si la base est vide. **Une préversion partage la base du vrai site : elle peut la remplir quand elle est vide, jamais la modifier.** Une migration n'arrive donc en ligne qu'à la fusion.
+- `serveur/preparer.mjs` crée les tables manquantes et charge les mots si la base est vide. **Une préversion partage la base du vrai site : elle peut la remplir quand elle est vide, jamais la modifier.** Une migration n'arrive donc en ligne qu'à la fusion, et une nouveauté qui a besoin d'une nouvelle table répond « pas encore ouverte » dans la préversion.
 - Sans base, le site n'a que la démo, et `/api` répond 503.
 - Le site ne propose « Jouer en ligne » que si `DATABASE_URL` existe à la construction (`vite.config.js`). Seul ce oui ou non arrive dans la page.
 - La ligne `includeFiles` de `vercel.json` embarque un fichier `.wasm` de Prisma. Sans elle, tout marche en local et le serveur répond 500 une fois en ligne.
@@ -25,6 +25,12 @@
 - Les essais sont comptés par adresse IP, dans la table `essais`.
 - Aucun mail n'est envoyé : les adresses ne sont pas vérifiées, et un mot de passe perdu ne se retrouve pas.
 - Le secret qui signe les cookies est calculé à partir de `DATABASE_URL` si `BETTER_AUTH_SECRET` est vide. Changer le mot de passe de la base déconnecte alors tout le monde.
+
+## Le classement entre amis, sans compte
+
+- Un participant n'est pas un joueur : c'est un navigateur, reconnu par le cookie `glyph_amis`, que le code de la page ne peut pas lire. Le serveur le pose lui-même, car Safari efface au bout de sept jours sans visite ce que la page écrit. La base n'en garde que l'empreinte.
+- Un téléphone et un ordinateur sont donc deux participants. Les relier demanderait un compte.
+- Créer ou rejoindre un groupe est limité par adresse IP, dans la table `essais`.
 
 ## Les adresses du site
 
