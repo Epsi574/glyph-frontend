@@ -7,7 +7,7 @@
 import { Prisma } from "./genere/index.js";
 import { ErreurJeu } from "../regles/erreur.js";
 import { composerPack, jourDe, packOffert, PACKS, statutPack, vitrineBoutique } from "../regles/packs.js";
-import { lirePrix, verifierAchat } from "../regles/marche.js";
+import { lirePrix, verifierAchat, verifierOffre } from "../regles/marche.js";
 import { composerDuel, DUELS_PAR_JOUR, GAIN_DUEL, gagnantDuel, motsDeDuel } from "../regles/duel.js";
 
 const entier = (valeur, defaut, max = Infinity) => Math.min(max, Math.max(1, parseInt(valeur) || defaut));
@@ -179,6 +179,89 @@ export function creerJeu(prisma) {
     });
   }
 
+  // ---------------------------------------------------------------- offres
+
+  const detailsOffre = {
+    acheteur: { select: { pseudo: true } },
+    possession: { include: { mot: true, joueur: { select: { pseudo: true } } } },
+  };
+  const offre = (o) => ({
+    id: o.id, prix: o.prix, date: o.date, mot: o.possession.mot, acheteur: o.acheteur.pseudo, vendeur: o.possession.joueur.pseudo,
+  });
+
+  async function offres(joueur) {
+    const lire = (where) => prisma.offre.findMany({ where, orderBy: { date: "desc" }, take: 100, include: detailsOffre });
+    const [recues, envoyees, echanges] = await Promise.all([
+      lire({ possession: { joueurId: joueur.id } }),
+      lire({ acheteurId: joueur.id }),
+      prisma.transaction.findMany({
+        where: { OR: [{ acheteurId: joueur.id }, { vendeurId: joueur.id }] }, orderBy: { date: "desc" }, take: 10,
+        include: { mot: true, acheteur: { select: { pseudo: true } }, vendeur: { select: { pseudo: true } } },
+      }),
+    ]);
+    return {
+      recues: recues.map(offre),
+      envoyees: envoyees.map(offre),
+      echanges: echanges.map((t) => {
+        const achat = t.acheteurId === joueur.id;
+        return { id: t.id, prix: t.prix, date: t.date, mot: t.mot, achat, avec: (achat ? t.vendeur : t.acheteur).pseudo };
+      }),
+    };
+  }
+
+  // Changer son prix crée une nouvelle offre : le vendeur ne peut donc pas accepter un prix qu'il n'a pas vu.
+  async function proposer(joueur, corps) {
+    const prix = lirePrix(corps?.prix);
+    const motId = Number(corps?.motId);
+    if (!Number.isInteger(motId)) throw new ErreurJeu("Quel mot veux-tu acheter ?");
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const possession = await tx.inventaire.findUnique({ where: { motId } });
+        const enCours = await tx.offre.count({ where: { acheteurId: joueur.id, motId: { not: motId } } });
+        verifierOffre({ prix, proprietaireId: possession?.joueurId, acheteurId: joueur.id, monnaie: joueur.monnaie, enCours });
+        await tx.offre.deleteMany({ where: { motId, acheteurId: joueur.id } });
+        const creee = await tx.offre.create({ data: { motId, acheteurId: joueur.id, prix }, include: detailsOffre });
+        return { succes: true, offre: offre(creee) };
+      });
+    } catch (e) {
+      if (e.code === "P2002") throw new ErreurJeu("Ton offre est déjà partie", 409);
+      if (e.code === "P2003") throw new ErreurJeu("Ce mot vient de changer de mains", 409);
+      throw e;
+    }
+  }
+
+  async function accepterOffre(joueur, id) {
+    return prisma.$transaction(async (tx) => {
+      const o = await tx.offre.findUnique({ where: { id: Number(id) || 0 }, include: detailsOffre });
+      if (!o) throw new ErreurJeu("Cette offre n'existe plus", 404);
+      // On bloque le mot d'abord, comme une mise en vente, puis on vérifie que l'offre n'a pas été retirée.
+      const miens = await tx.$queryRaw`
+        SELECT 1 FROM inventaire WHERE "motId" = ${o.motId} AND "joueurId" = ${joueur.id} FOR UPDATE`;
+      if (miens.length === 0 || o.acheteurId === joueur.id) throw new ErreurJeu("Cette offre ne t'est pas destinée", 403);
+      const { count } = await tx.offre.deleteMany({ where: { id: o.id } });
+      if (count === 0) throw new ErreurJeu("Cette offre n'existe plus", 404);
+
+      const paye = await tx.joueur.updateMany({
+        where: { id: o.acheteurId, monnaie: { gte: o.prix } }, data: { monnaie: { decrement: o.prix } },
+      });
+      if (paye.count === 0) throw new ErreurJeu(`${o.acheteur.pseudo} n'a plus assez de pièces pour l'instant`, 409);
+      const { monnaie } = await tx.joueur.update({ where: { id: joueur.id }, data: { monnaie: { increment: o.prix } } });
+      await tx.inventaire.delete({ where: { motId: o.motId } }); // efface aussi les autres offres sur ce mot
+      await tx.inventaire.create({ data: { motId: o.motId, joueurId: o.acheteurId } });
+      await tx.transaction.create({ data: { motId: o.motId, acheteurId: o.acheteurId, vendeurId: joueur.id, prix: o.prix } });
+      return { succes: true, mot: o.possession.mot, prix: o.prix, monnaie };
+    });
+  }
+
+  // Refuser une offre reçue ou retirer la sienne : dans les deux cas, elle disparaît.
+  async function effacerOffre(joueur, id) {
+    const { count } = await prisma.offre.deleteMany({
+      where: { id: Number(id) || 0, OR: [{ acheteurId: joueur.id }, { possession: { joueurId: joueur.id } }] },
+    });
+    if (count === 0) throw new ErreurJeu("Cette offre n'existe plus", 404);
+    return { succes: true };
+  }
+
   // ---------------------------------------------------------------- duels
 
   async function etatDuel(joueurId) {
@@ -266,7 +349,8 @@ export function creerJeu(prisma) {
   }
 
   return {
-    ouvrirPack, inventaire, marche, mesVentes, vendre, acheter, annuler, etatDuel, repondreDuel, rechercher, profil,
+    ouvrirPack, inventaire, marche, mesVentes, vendre, acheter, annuler,
+    offres, proposer, accepterOffre, effacerOffre, etatDuel, repondreDuel, rechercher, profil,
     statutPack: (joueur) => ({ ...statutPack(joueur.dernierPack), monnaie: joueur.monnaie }),
     boutique: (joueur) => ({ packs: vitrineBoutique(), monnaie: joueur.monnaie }),
   };

@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../lib/api";
+import { useAuth } from "../contexts/AuthContext";
+import { Proposer } from "../components/Proposer";
 import { WordCard } from "../components/WordCard";
 
 export function ProfilPage() {
   const { pseudo } = useParams();
+  const { joueur: moi } = useAuth();
   const [profil, setProfil] = useState(null);
   const [erreur, setErreur] = useState(null);
 
@@ -28,7 +31,7 @@ export function ProfilPage() {
         <span className="chiffre"><strong>{stats.enVente}</strong>en vente</span>
       </div>
       {vitrine.length > 0 && <h2>Ses plus beaux mots</h2>}
-      <div className="grille">{vitrine.map((mot) => <WordCard key={mot.id} mot={mot} />)}</div>
+      <div className="grille">{vitrine.map((mot) => <WordCard key={mot.id} mot={mot}>{joueur.pseudo !== moi.pseudo && <Proposer mot={mot} />}</WordCard>)}</div>
     </main>
   );
 }

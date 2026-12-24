@@ -7,7 +7,7 @@
 import { ErreurJeu } from "../../regles/erreur.js";
 import { classer } from "../../regles/rarete.js";
 import { PACKS, composerPack, jourDe, packOffert, statutPack, vitrineBoutique } from "../../regles/packs.js";
-import { lirePrix, verifierAchat } from "../../regles/marche.js";
+import { lirePrix, verifierAchat, verifierOffre } from "../../regles/marche.js";
 import { DUELS_PAR_JOUR, GAIN_DUEL, composerDuel, gagnantDuel, motsDeDuel } from "../../regles/duel.js";
 
 const VERSION = 1;
@@ -39,7 +39,8 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
   function charger() {
     try {
       const lue = JSON.parse(lire());
-      return lue?.version === VERSION && lue.taille === dictionnaire.length ? lue : null;
+      if (lue?.version !== VERSION || lue.taille !== dictionnaire.length) return null;
+      return { offres: [], echanges: [], ...lue }; // les parties commencées avant les offres
     } catch {
       return null;
     }
@@ -58,6 +59,8 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
       possessions: {}, // identifiant du mot : [propriétaire, date]
       ventes: [],
       prochaineVente: 1,
+      offres: [], // { id, motId, acheteur, prix, date }
+      echanges: [], // les dix derniers achats et ventes du joueur
       derniereVie: maintenant,
       nouvelles: [],
     };
@@ -99,7 +102,15 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
     return null;
   }
 
+  // Un mot qui change de mains, ou qui part en vente, perd ses offres.
+  const oublierOffres = (motId) => { partie.offres = partie.offres.filter((o) => o.motId !== motId); };
+
+  function noterEchange(motId, prix, avec, achat) {
+    partie.echanges = [{ id: partie.prochaineVente++, motId, prix, avec, achat, date: maintenant() }, ...partie.echanges].slice(0, 10);
+  }
+
   function donner(motId, proprietaire, slot) {
+    oublierOffres(motId);
     partie.possessions[motId] = [proprietaire, maintenant(), slot];
     occupes.add(motId);
   }
@@ -115,7 +126,36 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
     sauver();
   }
 
+  // Un joueur simulé répond à une offre du joueur, ou lui en fait une. Rend vrai s'il l'a fait.
+  function agirSurOffres() {
+    const envoyee = partie.offres.find((o) => o.acheteur === MOI);
+    if (envoyee) {
+      const mot = parId.get(envoyee.motId);
+      const [proprietaire] = partie.possessions[mot.id];
+      const accepte = envoyee.prix >= mot.cote * entre(0.9, 1.5) && partie.monnaie >= envoyee.prix;
+      oublierOffres(mot.id);
+      if (accepte) {
+        partie.monnaie -= envoyee.prix;
+        donner(mot.id, MOI);
+        noterEchange(mot.id, envoyee.prix, proprietaire, true);
+      }
+      partie.nouvelles.push(accepte
+        ? `${proprietaire} accepte ton offre : « ${mot.mot} » est à toi pour ${envoyee.prix} pièces`
+        : `${proprietaire} refuse ton offre pour « ${mot.mot} »`);
+      return true;
+    }
+    if (partie.offres.length >= 3 || hasard() > 0.08) return false;
+    const libres = collection(MOI).filter((m) => !partie.offres.some((o) => o.motId === m.id));
+    if (libres.length === 0) return false;
+    const mot = auSort(libres);
+    const recue = { id: partie.prochaineVente++, motId: mot.id, acheteur: auSort(AUTRES), prix: Math.max(1, Math.round(mot.cote * entre(0.7, 1.3))), date: maintenant() };
+    partie.offres.push(recue);
+    partie.nouvelles.push(`${recue.acheteur} te propose ${recue.prix} pièces pour « ${mot.mot} »`);
+    return true;
+  }
+
   function agir() {
+    if (agirSurOffres()) return;
     const miennes = partie.ventes.filter((v) => v.vendeur === MOI);
     const vente = miennes.length ? auSort(miennes) : null;
     if (vente && vente.prix <= parId.get(vente.motId).cote * entre(0.9, 1.4)) {
@@ -123,6 +163,7 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
       partie.ventes = partie.ventes.filter((v) => v !== vente);
       donner(vente.motId, acheteur);
       partie.monnaie += vente.prix;
+      noterEchange(vente.motId, vente.prix, acheteur, false);
       partie.nouvelles.push(`${acheteur} t'a acheté « ${parId.get(vente.motId).mot} » pour ${vente.prix} pièces`);
       return;
     }
@@ -180,6 +221,17 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
     id: v.id, prix: v.prix, dateMiseEnVente: new Date(v.date).toISOString(),
     mot: parId.get(v.motId), vendeur: { id: v.vendeur, pseudo: nomDe(v.vendeur) },
   });
+
+  const decrireOffre = (o) => ({
+    id: o.id, prix: o.prix, date: new Date(o.date).toISOString(), mot: parId.get(o.motId),
+    acheteur: nomDe(o.acheteur), vendeur: nomDe(partie.possessions[o.motId][0]),
+  });
+
+  function trouverOffre(id) {
+    const offre = partie.offres.find((o) => o.id === Number(id));
+    if (!offre) throw new ErreurJeu("Cette offre n'existe plus", 404);
+    return offre;
+  }
 
   function trouverVente(id) {
     const vente = partie.ventes.find((v) => v.id === Number(id));
@@ -290,6 +342,7 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
       const motId = Number(corps?.motId);
       if (partie.possessions[motId]?.[0] !== MOI) throw new ErreurJeu("Ce mot ne t'appartient pas", 403);
       delete partie.possessions[motId];
+      oublierOffres(motId);
       const vente = { id: partie.prochaineVente++, motId, vendeur: MOI, prix, date: maintenant() };
       partie.ventes.push(vente);
       return { succes: true, vente: decrireVente(vente) };
@@ -300,6 +353,7 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
       partie.ventes = partie.ventes.filter((v) => v !== vente);
       partie.monnaie -= vente.prix;
       donner(vente.motId, MOI);
+      noterEchange(vente.motId, vente.prix, vente.vendeur, true);
       return { succes: true, mot: parId.get(vente.motId), prixPaye: vente.prix, monnaie: partie.monnaie };
     },
     "DELETE /api/marche/annuler/:id": ({ id }) => {
@@ -307,6 +361,36 @@ export function creerMoteur({ mots, lire = () => null, ecrire = () => {}, horlog
       if (vente.vendeur !== MOI) throw new ErreurJeu("Cette annonce ne t'appartient pas", 403);
       partie.ventes = partie.ventes.filter((v) => v !== vente);
       donner(vente.motId, MOI);
+      return { succes: true };
+    },
+    "GET /api/offres": () => {
+      const recentes = [...partie.offres].reverse();
+      return {
+        recues: recentes.filter((o) => o.acheteur !== MOI).map(decrireOffre),
+        envoyees: recentes.filter((o) => o.acheteur === MOI).map(decrireOffre),
+        echanges: partie.echanges.map(({ motId, ...e }) => ({ ...e, date: new Date(e.date).toISOString(), mot: parId.get(motId) })),
+      };
+    },
+    "POST /api/offres": (_, __, corps) => {
+      const prix = lirePrix(corps?.prix);
+      const motId = Number(corps?.motId);
+      const enCours = partie.offres.filter((o) => o.acheteur === MOI && o.motId !== motId).length;
+      verifierOffre({ prix, proprietaireId: partie.possessions[motId]?.[0], acheteurId: MOI, monnaie: partie.monnaie, enCours });
+      const offre = { id: partie.prochaineVente++, motId, acheteur: MOI, prix, date: maintenant() };
+      partie.offres = [...partie.offres.filter((o) => o.motId !== motId), offre];
+      return { succes: true, offre: decrireOffre(offre) };
+    },
+    "POST /api/offres/:id/accepter": ({ id }) => {
+      const { motId, acheteur, prix } = trouverOffre(id);
+      if (acheteur === MOI) throw new ErreurJeu("Cette offre ne t'est pas destinée", 403);
+      donner(motId, acheteur);
+      partie.monnaie += prix;
+      noterEchange(motId, prix, acheteur, false);
+      return { succes: true, mot: parId.get(motId), prix, monnaie: partie.monnaie };
+    },
+    "DELETE /api/offres/:id": ({ id }) => {
+      const offre = trouverOffre(id);
+      partie.offres = partie.offres.filter((o) => o !== offre);
       return { succes: true };
     },
     "GET /api/mots/recherche": (_, params) => {

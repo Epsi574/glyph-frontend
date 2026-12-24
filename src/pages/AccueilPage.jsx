@@ -14,10 +14,12 @@ export function AccueilPage() {
   const { state } = useLocation();
   const [pack, setPack] = useState(null);
   const [collection, setCollection] = useState(null);
+  const [recues, setRecues] = useState(0);
 
   useEffect(() => {
     api.get("/api/pack/status").then(setPack).catch(() => {});
     api.get("/api/inventaire?tri=cote&limite=3").then(setCollection).catch(() => {});
+    api.get("/api/offres").then((o) => setRecues(o.recues.length)).catch(() => {});
   }, [state?.cle]);
 
   const miens = collection?.mots || [];
@@ -42,6 +44,12 @@ export function AccueilPage() {
         </div>
       </section>
 
+      {recues > 0 && (
+        <p className="message">
+          {recues > 1 ? `${recues} offres t'attendent.` : "Une offre t'attend."} <Link to="/marche" state={{ onglet: "offres" }}>Voir ce qu'on te propose</Link>
+        </p>
+      )}
+
       <section className="defi-bandeau">
         <div><h2>Le défi du jour</h2><p>Cinq duels, les mêmes pour tout le monde. Compare ton résultat avec tes amis.</p></div>
         <div className="rangee">
@@ -60,7 +68,7 @@ export function AccueilPage() {
 
       <section className="regle">
         <div><h3>Ouvre un pack</h3><p className="doux">Trois mots offerts chaque jour. La chance de tomber sur un mot prisé monte à chaque carte.</p></div>
-        <div><h3>Fais tourner le marché</h3><p className="doux">Un mot est déjà pris ? Il faut l'acheter à son propriétaire. Un mot de trop ? Mets-le en vente.</p></div>
+        <div><h3>Fais tourner le marché</h3><p className="doux">Un mot est déjà pris ? Propose un prix à son propriétaire. Un mot de trop ? Mets-le en vente.</p></div>
         <div><h3>Apprends les prix</h3><p className="doux">Dans un duel, tu devines lequel de deux mots revient le plus dans les livres. Une bonne réponse rapporte des pièces.</p></div>
       </section>
     </main>

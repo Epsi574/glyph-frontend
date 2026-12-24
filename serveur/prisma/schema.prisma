@@ -58,6 +58,7 @@ model Joueur {
   ventes     Transaction[] @relation("Vendeur")
   sessions   Session[]
   acces      Acces[]
+  offres     Offre[]
 
   @@map("joueurs")
 }
@@ -68,11 +69,29 @@ model Inventaire {
   obtenuLe DateTime @default(now())
   slot     Int?
 
-  joueur Joueur @relation(fields: [joueurId], references: [id], onDelete: Cascade)
-  mot    Mot    @relation(fields: [motId], references: [id])
+  joueur Joueur  @relation(fields: [joueurId], references: [id], onDelete: Cascade)
+  mot    Mot     @relation(fields: [motId], references: [id])
+  offres Offre[]
 
   @@index([joueurId])
   @@map("inventaire")
+}
+
+// Un prix proposé pour un mot qui n'est pas en vente. L'offre tient à la ligne de l'inventaire :
+// dès que le mot quitte la collection de son propriétaire, la base efface ses offres.
+model Offre {
+  id         Int      @id @default(autoincrement())
+  motId      Int
+  acheteurId String
+  prix       Int
+  date       DateTime @default(now())
+
+  possession Inventaire @relation(fields: [motId], references: [motId], onDelete: Cascade)
+  acheteur   Joueur     @relation(fields: [acheteurId], references: [id], onDelete: Cascade)
+
+  @@unique([motId, acheteurId])
+  @@index([acheteurId])
+  @@map("offres")
 }
 
 model Vente {

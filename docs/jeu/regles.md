@@ -31,6 +31,13 @@
 - Le vendeur choisit son prix. Un mot mis en vente quitte sa collection, et y revient si l'annonce est annulée.
 - Un prix sous la cote est signalé comme une affaire, et on peut trier les annonces ainsi.
 
+## Les offres
+
+- On propose un prix pour un mot qui n'est pas en vente, depuis la recherche ou un profil. Son propriétaire accepte ou refuse, dans l'onglet Offres du marché.
+- Les pièces ne partent qu'à l'acceptation. Les bloquer dès l'offre les ferait dormir chez un joueur qui ne revient pas. Si l'acheteur n'en a plus assez, la vente échoue et rien ne bouge.
+- Dix offres en attente au plus par acheteur, une seule par mot (`regles/marche.js`). Changer de prix crée une nouvelle offre, pour que le vendeur n'accepte jamais un prix qu'il n'a pas vu.
+- Un mot mis en vente ou vendu perd toutes ses offres.
+
 ## Les duels
 
 - Deux mots, il faut trouver le plus courant. Réglages dans `regles/duel.js`.
@@ -55,10 +62,11 @@
 
 - Un joueur commence avec 150 pièces. Un jour complet en rapporte 50 : 10 avec le pack, 40 avec les duels. Il faut donc deux jours pour un pack standard, sans vendre.
 - Entre joueurs, une vente déplace des pièces sans en créer.
+- Repère pour tout nouveau gain : le pack du jour contient en moyenne 53 pièces de mots au prix de la cote, un pack standard 83, un pack prisé 146.
 
 ## La démo
 
 - `src/demo/moteur.js` joue le rôle du serveur, dans le navigateur. La partie est gardée sous la clé `glyph.demo.v1`.
-- Douze joueurs simulés ont une collection, mettent des mots en vente et achètent ceux du joueur s'ils sont proposés près de leur cote.
+- Douze joueurs simulés ont une collection, mettent des mots en vente et achètent ceux du joueur s'ils sont proposés près de leur cote. Ils répondent à ses offres et lui en font.
 - « Passer au lendemain » avance l'horloge de la partie, pour essayer sans attendre.
 - `VITE_ROUTES=memoire` à la construction sert à intégrer la démo dans une page sans barre d'adresse.

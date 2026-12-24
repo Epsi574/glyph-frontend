@@ -1,13 +1,18 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
 import { useListe } from "../lib/useListe";
+import { Ecart } from "../components/Ecart";
+import { Offres } from "../components/Offres";
 import { ChampRecherche, ChoixNiveau, Pages } from "../components/Filtres";
 import { WordCard, pieces } from "../components/WordCard";
 
 export function MarchePage() {
-  const [onglet, setOnglet] = useState("annonces");
+  const { state } = useLocation();
+  const [onglet, setOnglet] = useState(state?.onglet || "annonces");
+  const offres = useListe("/api/offres", {});
+  const recues = offres.donnees?.recues.length;
   return (
     <main className="page fondu">
       <div className="entete">
@@ -18,19 +23,15 @@ export function MarchePage() {
         <div className="choix" role="tablist">
           <button role="tab" aria-selected={onglet === "annonces"} onClick={() => setOnglet("annonces")}>Toutes les annonces</button>
           <button role="tab" aria-selected={onglet === "miennes"} onClick={() => setOnglet("miennes")}>Mes annonces</button>
+          <button role="tab" aria-selected={onglet === "offres"} onClick={() => { setOnglet("offres"); offres.recharger(); }}>Offres{recues ? ` (${recues})` : ""}</button>
         </div>
         <Link to="/vendre" className="bouton">Vendre un mot</Link>
       </div>
-      {onglet === "annonces" ? <Annonces /> : <MesAnnonces />}
+      {onglet === "annonces" && <Annonces />}
+      {onglet === "miennes" && <MesAnnonces />}
+      {onglet === "offres" && <Offres {...offres} />}
     </main>
   );
-}
-
-function Ecart({ prix, cote }) {
-  const ecart = Math.round((prix / cote - 1) * 100);
-  if (ecart <= -5) return <span className="affaire">{-ecart} % sous la cote</span>;
-  if (ecart >= 5) return <span className="cher">{ecart} % au-dessus</span>;
-  return <span className="vendeur">au prix de la cote</span>;
 }
 
 function Annonces() {
